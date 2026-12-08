@@ -11,7 +11,7 @@ run() { "$@" || { echo "!! FAILED: $*"; failed=1; }; }
 # Work on a clean copy of src/ (no node_modules): same as CI, and it never touches the
 # working tree (whose node_modules may be root-owned when created by the dev container).
 WORK=$(mktemp -d)
-# shellcheck disable=SC2317  # invoked via trap
+# shellcheck disable=SC2317,SC2329  # invoked via trap
 cleanup() { rm -rf "$WORK"; }
 trap cleanup EXIT
 mkdir -p "$WORK/src"

@@ -9,7 +9,7 @@ IMAGE="${IMAGE:-mail-relay-knife-smoke:ci}"
 NAME="smoke-$$"
 cd "$(dirname "$0")/.." || exit 1
 
-# shellcheck disable=SC2317  # invoked via trap
+# shellcheck disable=SC2317,SC2329  # invoked via trap
 cleanup() { docker rm -f "$NAME" >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 
