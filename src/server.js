@@ -133,10 +133,16 @@ app.get('/api/config/status', requireAuth, (req, res) => {
     res.json(PostfixManager.getApplyStatus());
 });
 
+const isSection = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+
 // API: Save Config (Protected)
 app.post('/api/config', requireAuth, (req, res) => {
     try {
         const config = req.body;
+        // Saving replaces the stored file, so a partial payload would silently reset settings and users
+        if (!['general', 'upstream', 'relay'].every((s) => isSection(config?.[s]))) {
+            return res.status(400).json({ status: 'error', message: 'Invalid configuration payload' });
+        }
         const problem = PostfixManager.resolveSecrets(config) || PostfixManager.validateConfig(config);
         if (problem) return res.status(400).json({ status: 'error', message: problem });
         PostfixManager.saveConfig(config);
@@ -193,6 +199,16 @@ app.get('/api/ssl/status', requireAuth, (req, res) => {
     } catch (err) {
         res.json({ status: 'unknown' }); // e.g. default cert not generated yet / unreadable
     }
+});
+
+// Last in the chain: errors (e.g. unparsable or oversized JSON) get a short JSON answer. Express's
+// default error page would show a stack trace with internal paths, even without a login.
+app.use((err, req, res, next) => {
+    if (res.headersSent) return next(err);
+    const status = err.status >= 400 && err.status < 500 ? err.status : 500;
+    if (status === 500) console.error(err);
+    const message = status === 413 ? 'Request too large' : status === 500 ? 'Internal server error' : 'Invalid request';
+    res.status(status).json({ status: 'error', error: message, message });
 });
 
 if (require.main === module) {

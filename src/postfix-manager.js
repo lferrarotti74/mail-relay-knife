@@ -245,7 +245,14 @@ class PostfixManager {
     // Values are written into main.cf / master.cf, so control characters (newlines)
     // would allow injecting arbitrary Postfix directives.
     static validateConfig(config) {
-        if (!config || typeof config !== 'object') return 'Invalid configuration payload';
+        if (!config || typeof config !== 'object' || Array.isArray(config)) return 'Invalid configuration payload';
+        for (const name of ['general', 'upstream', 'listeners', 'relay', 'ssl', 'limits', 'sender']) {
+            const section = config[name];
+            if (section !== undefined && (!section || typeof section !== 'object' || Array.isArray(section))) {
+                return `Invalid configuration section "${name}"`;
+            }
+        }
+        if (config.users !== undefined && !Array.isArray(config.users)) return 'Invalid user list';
         const noCtl = (v) => typeof v !== 'string' || !/[\x00-\x08\x0a-\x1f\x7f]/.test(v);
         const g = config.general || {}, u = config.upstream || {}, r = config.relay || {};
         if (g.mailname && !/^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$/.test(g.mailname)) return 'Invalid mailname (hostname characters only)';

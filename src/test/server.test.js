@@ -154,6 +154,20 @@ test('secrets are write-only: never returned, kept when left empty, validated', 
     assert.equal(stored().users[0].username, 'alice', 'rejected saves change nothing');
 });
 
+test('a payload that is not a full configuration is refused and nothing is overwritten', async () => {
+    const { cookie } = await login();
+    const good = await (await call('GET', '/api/config', undefined, cookie)).json();
+    good.general.mailname = 'keep.example.test';
+    good.users = [{ username: 'kept', password: 'kept-password' }];
+    assert.equal((await call('POST', '/api/config', good, cookie)).status, 200);
+    const before = fs.readFileSync(process.env.CONFIG_FILE, 'utf8');
+    for (const payload of [[], {}, { users: [] }, { ...good, general: [] }, { ...good, users: 'x' }, { ...good, ssl: 'x' }]) {
+        const res = await call('POST', '/api/config', payload, cookie);
+        assert.equal(res.status, 400, JSON.stringify(payload).slice(0, 60));
+    }
+    assert.equal(fs.readFileSync(process.env.CONFIG_FILE, 'utf8'), before);
+});
+
 test('ssl/generate and inspect reject bad input with 400', async () => {
     const { cookie } = await login();
     assert.equal((await call('POST', '/api/ssl/generate', { commonName: 'x/CN=evil' }, cookie)).status, 400);
@@ -230,4 +244,15 @@ test('login lockout after repeated failures (even with the right password afterw
     for (let i = 0; i < 12; i++) last = (await login('bad')).res.status;
     assert.equal(last, 429);
     assert.equal((await login()).res.status, 429);
+});
+
+test('bad or oversized JSON gets a short JSON error without internal details', async () => {
+    for (const [body, status] of [['{bad', 400], [JSON.stringify({ password: 'a'.repeat(200000) }), 413]]) {
+        const res = await fetch(base + '/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
+        assert.equal(res.status, status);
+        assert.match(res.headers.get('content-type'), /application\/json/);
+        const text = await res.text();
+        assert.doesNotMatch(text, /node_modules|SyntaxError|PayloadTooLargeError|\bat /);
+        assert.equal(JSON.parse(text).status, 'error');
+    }
 });
