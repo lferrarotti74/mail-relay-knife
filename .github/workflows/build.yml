@@ -25,7 +25,7 @@ permissions:
 jobs:
   build-and-publish:
     if: github.event_name != 'pull_request'
-    uses: lferrarotti74/github-workflows-templates/.github/workflows/build-extended.yml@f83c1a7699fe50eec1b295ee0ba9f3ed1c6f5769
+    uses: lferrarotti74/github-workflows-templates/.github/workflows/build-extended.yml@c11bd747e1b2b98fad2541797a0ced45d3a921d6
     with:
       image_name: mail-relay-knife
       arch_list: ${{ vars.IMAGE_ARCHS }}
@@ -51,7 +51,7 @@ jobs:
     if: >-
       github.event_name == 'pull_request' && github.actor != 'dependabot[bot]' &&
       github.event.pull_request.head.repo.full_name == github.repository
-    uses: lferrarotti74/github-workflows-templates/.github/workflows/build-extended.yml@f83c1a7699fe50eec1b295ee0ba9f3ed1c6f5769
+    uses: lferrarotti74/github-workflows-templates/.github/workflows/build-extended.yml@c11bd747e1b2b98fad2541797a0ced45d3a921d6
     with:
       image_name: mail-relay-knife
       arch_list: linux/amd64,linux/arm64
