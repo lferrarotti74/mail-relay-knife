@@ -2,6 +2,16 @@
 
 Versions before 0.6.0 were developed and used locally; they have no published image or tag.
 
+## 0.6.2
+
+- Web UI updated to Express 5. A save request without a JSON body is now rejected
+  instead of being accepted.
+- Fixed: broken or oversized JSON returned a stack trace, even without a login.
+- Fixed: saving an empty or partial configuration (such as `[]` or `{}`) was accepted
+  and reset the stored settings and SASL users.
+- SonarQube Cloud analysis on pull requests and `main`.
+- The image is also published to `ghcr.io/lferrarotti74/mail-relay-knife`.
+
 ## 0.6.1
 
 - The security scan of published images now runs (it was skipped in 0.6.0).

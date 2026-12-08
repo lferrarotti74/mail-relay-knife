@@ -250,6 +250,7 @@ The image defines a Docker `HEALTHCHECK` on the Web UI; see the state with
 | `src/test/`, `scripts/`, `.github/workflows/` | Tests, local CI / smoke-test scripts, CI workflow |
 | `test_relay.sh` | SMTP test helper |
 | `DOCKERHUB.md`, `CHANGELOG.md`, `env/version.env` | Docker Hub overview, history, image tag for the build workflow |
+| `sonar-project.properties` | SonarQube Cloud settings |
 | `CONTRIBUTING.md`, `SECURITY.md`, `RELEASING.md`, `THIRD_PARTY_NOTICES.md` | Contribution guide, policies and notices |
 | `PROMPT_CODE.md` | Project context / status for AI-assisted development |
 

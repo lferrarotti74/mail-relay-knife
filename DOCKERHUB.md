@@ -54,6 +54,7 @@ Images are rebuilt weekly to pick up Alpine security fixes.
 
 ## Documentation
 
+- Same image on GitHub Container Registry: `ghcr.io/lferrarotti74/mail-relay-knife`
 - [README and environment variables](https://github.com/lferrarotti74/mail-relay-knife/blob/main/README.md)
 - [Security guide](https://github.com/lferrarotti74/mail-relay-knife/blob/main/SECURITY.md)
 - [Changelog](https://github.com/lferrarotti74/mail-relay-knife/blob/main/CHANGELOG.md)

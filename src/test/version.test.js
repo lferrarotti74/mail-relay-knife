@@ -40,7 +40,7 @@ test('unreadable or malformed VERSION falls back to the bundled file, never cras
     assert.equal(getVersion({ VERSION_FILE: path.join(tmp, 'missing') }).version, v.version);
 });
 
-test('VERSION, env/version.env, package.json and package-lock.json agree', () => {
+test('VERSION and the files that repeat it agree', () => {
     const root = path.join(__dirname, '..', '..');
     const version = fs.readFileSync(path.join(root, 'VERSION'), 'utf8').trim();
     assert.match(version, /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/, 'VERSION must be semver');
@@ -51,4 +51,6 @@ test('VERSION, env/version.env, package.json and package-lock.json agree', () =>
     assert.equal(lock.packages[''].version, version);
     const env = fs.readFileSync(path.join(root, 'env', 'version.env'), 'utf8');
     assert.match(env, new RegExp(`^APP_VERSION=${version.replace(/\./g, '\\.')}$`, 'm'), 'env/version.env tags the image');
+    const sonar = fs.readFileSync(path.join(root, 'sonar-project.properties'), 'utf8');
+    assert.match(sonar, new RegExp(`^sonar\\.projectVersion=${version.replace(/\./g, '\\.')}$`, 'm'));
 });
