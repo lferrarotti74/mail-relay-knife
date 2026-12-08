@@ -74,6 +74,18 @@ app.use(rateLimit({
     validate: { xForwardedForHeader: false, forwardedHeader: false }
 }));
 
+// CSRF protection, on top of the SameSite=Strict cookie and the JSON-only API: a request that
+// changes something must carry a custom header. A page from another origin cannot add it without
+// a CORS permission, which this app never grants.
+const CSRF_HEADER = 'x-requested-with';
+const CSRF_VALUE = 'mail-relay-knife';
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+app.use((req, res, next) => {
+    if (SAFE_METHODS.has(req.method) || req.get(CSRF_HEADER) === CSRF_VALUE) return next();
+    const message = 'Missing request header. Reload the page and try again.';
+    res.status(403).json({ status: 'error', error: message, message });
+});
+
 app.use(express.json());
 app.use(cookieParser());
 

@@ -1,5 +1,19 @@
 # Mail Relay Knife
 
+[![Build and Publish](https://github.com/lferrarotti74/mail-relay-knife/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/lferrarotti74/mail-relay-knife/actions/workflows/build.yml)
+[![CI](https://github.com/lferrarotti74/mail-relay-knife/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/lferrarotti74/mail-relay-knife/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/lferrarotti74/mail-relay-knife/actions/workflows/github-code-scanning/codeql/badge.svg?branch=main)](https://github.com/lferrarotti74/mail-relay-knife/security/code-scanning)
+[![Release](https://img.shields.io/github/v/release/lferrarotti74/mail-relay-knife)](https://github.com/lferrarotti74/mail-relay-knife/releases)
+[![Docker Pulls](https://img.shields.io/docker/pulls/lferrarotti74/mail-relay-knife)](https://hub.docker.com/r/lferrarotti74/mail-relay-knife)
+[![Docker Image Size](https://img.shields.io/docker/image-size/lferrarotti74/mail-relay-knife/latest)](https://hub.docker.com/r/lferrarotti74/mail-relay-knife)
+[![License](https://img.shields.io/github/license/lferrarotti74/mail-relay-knife)](LICENSE)
+
+[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=lferrarotti74_mail-relay-knife&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=lferrarotti74_mail-relay-knife)
+[![Security Rating](https://sonarcloud.io/api/project_badges/measure?project=lferrarotti74_mail-relay-knife&metric=security_rating)](https://sonarcloud.io/summary/new_code?id=lferrarotti74_mail-relay-knife)
+[![Maintainability Rating](https://sonarcloud.io/api/project_badges/measure?project=lferrarotti74_mail-relay-knife&metric=sqale_rating)](https://sonarcloud.io/summary/new_code?id=lferrarotti74_mail-relay-knife)
+[![Reliability Rating](https://sonarcloud.io/api/project_badges/measure?project=lferrarotti74_mail-relay-knife&metric=reliability_rating)](https://sonarcloud.io/summary/new_code?id=lferrarotti74_mail-relay-knife)
+[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=lferrarotti74_mail-relay-knife&metric=coverage)](https://sonarcloud.io/summary/new_code?id=lferrarotti74_mail-relay-knife)
+
 A lightweight, fully containerized Postfix mail relay with a built-in Web UI for easy configuration.
 
 > ⚠️ **Before exposing any port beyond your own machine, read
@@ -19,7 +33,7 @@ A lightweight, fully containerized Postfix mail relay with a built-in Web UI for
 - **Safe to operate**: the Web UI warns when the trusted-networks list contains very broad ranges (e.g. `10.0.0.0/8`), and after *Save* it reports when the configuration has really been applied (or failed) instead of a permanent "reloading" message. If an apply fails, the banner shows the last error lines, and a "Last apply" line under the Save button keeps the outcome visible.
 - **Transactional apply**: every change is written, verified with `postfix check` and only then reloaded; if anything fails, the previous configuration is restored automatically and the UI shows the reason. An unreadable `config.json` aborts the apply instead of falling back to defaults.
 - **Security**:
-  - **Web UI Authentication**: Protected by JWT-based login (default password `changeme` – change it!), with brute-force lockout (10 failures / 15 min / IP), a general request limit (300 / min / IP) and input validation.
+  - **Web UI Authentication**: Protected by JWT-based login (default password `changeme` – change it!), with brute-force lockout (10 failures / 15 min / IP), a general request limit (300 / min / IP), CSRF protection and input validation.
   - **Non-Root Execution**: Web UI runs as `nobody`. Postfix child processes run as `postfix`.
   - **Privilege Separation**: Configuration changes are securely handled by a privileged "Config Watcher" script, isolating the Web UI from root permissions.
   - **Permission Management**: The container automatically fixes permissions for bind-mounted data directories on startup.

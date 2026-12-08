@@ -2,6 +2,13 @@
 
 Versions before 0.6.0 were developed and used locally; they have no published image or tag.
 
+## 0.6.6
+
+- Hardening (CSRF): requests that change something must send the header
+  `X-Requested-With: mail-relay-knife`. The Web UI does this itself; **your own scripts that
+  `POST` to the API need to add it**. Reload Web UI tabs left open across the upgrade.
+- Status badges in the README.
+
 ## 0.6.5
 
 - Hardening: the Web UI limits each client address to 300 requests per minute (static files

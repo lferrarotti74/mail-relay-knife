@@ -25,9 +25,10 @@ test.before(async () => {
 });
 test.after(() => { server.close(); fs.rmSync(tmp, { recursive: true, force: true }); });
 
+const CSRF = { 'X-Requested-With': 'mail-relay-knife' };
 const call = (method, url, body, cookie) => fetch(base + url, {
     method, redirect: 'manual',
-    headers: { 'Content-Type': 'application/json', ...(cookie ? { Cookie: cookie } : {}) },
+    headers: { 'Content-Type': 'application/json', ...CSRF, ...(cookie ? { Cookie: cookie } : {}) },
     body: body === undefined ? undefined : JSON.stringify(body)
 });
 const login = async (password = 'test-password') => {
@@ -238,6 +239,44 @@ test('GET /api/version requires login and reports the running version', async ()
     assert.equal(typeof v.dev, 'boolean');
 });
 
+test('requests that change something need the custom header, even with a valid session', async () => {
+    const { cookie } = await login();
+    const before = await (await call('GET', '/api/config', undefined, cookie)).text();
+    for (const url of ['/api/login', '/api/logout', '/api/config', '/api/ssl/generate', '/api/ssl/inspect',
+        '/api/upstream-ca/inspect']) {
+        for (const extra of [{}, { 'X-Requested-With': 'XMLHttpRequest' }]) {
+            const res = await fetch(base + url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Cookie: cookie, ...extra },
+                body: JSON.stringify({ password: 'test-password', general: {}, upstream: {}, relay: {} })
+            });
+            assert.equal(res.status, 403, url);
+            assert.equal(res.headers.get('set-cookie'), null, url);
+        }
+    }
+    assert.equal(await (await call('GET', '/api/config', undefined, cookie)).text(), before);
+    // No CORS permission is ever given, so another origin cannot send the header
+    const preflight = await fetch(base + '/api/config', {
+        method: 'OPTIONS',
+        headers: { Origin: 'https://other.example', 'Access-Control-Request-Method': 'POST',
+            'Access-Control-Request-Headers': 'x-requested-with' }
+    });
+    assert.equal(preflight.headers.get('access-control-allow-origin'), null);
+    assert.equal(preflight.headers.get('access-control-allow-headers'), null);
+});
+
+test('every changing request made by the Web UI sends the header', () => {
+    const dir = path.join(__dirname, '..', 'public');
+    for (const file of ['app.js', 'login.html']) {
+        const source = fs.readFileSync(path.join(dir, file), 'utf8');
+        const calls = source.split(/(?=fetch\()/).filter((c) => c.includes("method: 'POST'"));
+        assert.ok(calls.length > 0, file);
+        for (const c of calls) {
+            assert.match(c.slice(0, 250), /headers: (JSON_HEADERS|CHANGE_HEADERS|\{[^}]*'X-Requested-With': 'mail-relay-knife')/, file);
+        }
+    }
+});
+
 // Keep last: exhausts the per-IP lockout for 127.0.0.1
 test('login lockout after repeated failures (even with the right password afterwards)', async () => {
     let last;
@@ -248,7 +287,7 @@ test('login lockout after repeated failures (even with the right password afterw
 
 test('bad or oversized JSON gets a short JSON error without internal details', async () => {
     for (const [body, status] of [['{bad', 400], [JSON.stringify({ password: 'a'.repeat(200000) }), 413]]) {
-        const res = await fetch(base + '/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
+        const res = await fetch(base + '/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json', ...CSRF }, body });
         assert.equal(res.status, status);
         assert.match(res.headers.get('content-type'), /application\/json/);
         const text = await res.text();

@@ -118,6 +118,10 @@ Before using D, go through *Mail from outside* below.
 - Logout removes the cookie from your browser; a copied session token stays valid for up to 24 hours.
   Changing `JWT_SECRET` and restarting ends all sessions.
 
+Requests that change something are protected against cross-site request forgery: besides the
+`SameSite=Strict` session cookie, they must carry the header `X-Requested-With: mail-relay-knife`.
+Scripts that `POST` to the API have to send it too.
+
 ### Mail from outside
 
 - **Keep `RELAY_NETWORKS` empty** (the default: only localhost relays without a login; a `/0` network is
