@@ -2,6 +2,11 @@
 
 Versions before 0.6.0 were developed and used locally; they have no published image or tag.
 
+## 0.6.2
+
+- Web UI updated to Express 5. A save request without a JSON body is now rejected
+  instead of being accepted.
+
 ## 0.6.1
 
 - The security scan of published images now runs (it was skipped in 0.6.0).
