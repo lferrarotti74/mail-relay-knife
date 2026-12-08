@@ -549,7 +549,7 @@ class PostfixManager {
         const out = { pending: fs.existsSync(TRIGGER_FILE), state: 'unknown', at: 0 };
         try {
             const [state, at] = fs.readFileSync(STATUS_FILE, 'utf8').trim().split(/\s+/);
-            if (['running', 'ok', 'error'].includes(state)) { out.state = state; out.at = parseInt(at, 10) || 0; }
+            if (['running', 'ok', 'error'].includes(state)) { out.state = state; out.at = Number.parseInt(at, 10) || 0; }
         } catch { /* no apply has happened yet */ }
         if (out.state === 'error') out.detail = this.lastApplyError();
         return out;
@@ -562,7 +562,7 @@ class PostfixManager {
                 .filter(l => l && !l.startsWith('at '));
             const errors = lines.filter(l => /fail|error|denied|cannot|not found|invalid|fatal|restored/i.test(l));
             return (errors.length ? errors : lines).slice(-3).join('\n').slice(0, 600);
-        } catch (e) { return ''; }
+        } catch { return ''; } // no apply log yet
     }
 
     static saveConfig(config) {

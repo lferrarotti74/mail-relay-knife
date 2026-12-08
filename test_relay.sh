@@ -149,7 +149,7 @@ if [[ $EXIT_CODE -eq 0 ]]; then
     echo -e "${GREEN}Success! Email sent to $TO from $FROM${NC}"
 else
     echo -e "${RED}Failed to send email. (Exit Code: $EXIT_CODE)${NC}" >&2
-    echo "Tip: Use -v to see detailed error logs."
+    echo "Tip: Use -v to see detailed error logs." >&2
 fi
 
 exit $EXIT_CODE
