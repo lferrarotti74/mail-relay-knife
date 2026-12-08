@@ -256,3 +256,17 @@ test('bad or oversized JSON gets a short JSON error without internal details', a
         assert.equal(JSON.parse(text).status, 'error');
     }
 });
+
+// Keep after everything else: uses up the general request limit for 127.0.0.1
+test('general request limit applies to dynamic routes but not to static files', async () => {
+    let res;
+    for (let i = 0; i < 320; i++) {
+        res = await call('GET', '/api/version');
+        if (res.status === 429) break;
+        await res.arrayBuffer();
+    }
+    assert.equal(res.status, 429);
+    assert.match((await res.json()).message, /Too many requests/);
+    // The container health check fetches this page
+    assert.equal((await call('GET', '/login.html')).status, 200);
+});

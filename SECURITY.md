@@ -166,5 +166,6 @@ Before using D, go through *Mail from outside* below.
 - With upstream verification on, an upstream whose certificate is not signed by a public CA is
   rejected (delivery is deferred with "Server certificate not verified") until you add its CA under
   *Custom CA certificate(s)* in the Web UI (or `UPSTREAM_CA_FILE`). Prefer this over disabling verification.
-- Login rate limiting is in-memory and per-IP (resets on restart; not shared between replicas).
+- Login rate limiting and the general request limit (300 requests per minute) are in-memory and per-IP
+  (they reset on restart and are not shared between replicas).
 - The Web UI uses a single shared admin password (no per-user accounts, no MFA).

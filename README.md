@@ -19,7 +19,7 @@ A lightweight, fully containerized Postfix mail relay with a built-in Web UI for
 - **Safe to operate**: the Web UI warns when the trusted-networks list contains very broad ranges (e.g. `10.0.0.0/8`), and after *Save* it reports when the configuration has really been applied (or failed) instead of a permanent "reloading" message. If an apply fails, the banner shows the last error lines, and a "Last apply" line under the Save button keeps the outcome visible.
 - **Transactional apply**: every change is written, verified with `postfix check` and only then reloaded; if anything fails, the previous configuration is restored automatically and the UI shows the reason. An unreadable `config.json` aborts the apply instead of falling back to defaults.
 - **Security**:
-  - **Web UI Authentication**: Protected by JWT-based login (default password `changeme` – change it!), with brute-force lockout (10 failures / 15 min / IP) and input validation.
+  - **Web UI Authentication**: Protected by JWT-based login (default password `changeme` – change it!), with brute-force lockout (10 failures / 15 min / IP), a general request limit (300 / min / IP) and input validation.
   - **Non-Root Execution**: Web UI runs as `nobody`. Postfix child processes run as `postfix`.
   - **Privilege Separation**: Configuration changes are securely handled by a privileged "Config Watcher" script, isolating the Web UI from root permissions.
   - **Permission Management**: The container automatically fixes permissions for bind-mounted data directories on startup.

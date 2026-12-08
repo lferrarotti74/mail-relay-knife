@@ -2,6 +2,11 @@
 
 Versions before 0.6.0 were developed and used locally; they have no published image or tag.
 
+## 0.6.5
+
+- Hardening: the Web UI limits each client address to 300 requests per minute (static files
+  excluded), in addition to the login lockout.
+
 ## 0.6.4
 
 - Published images are now scanned by OSV-Scanner as intended (the step never ran before), and

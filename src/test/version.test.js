@@ -50,7 +50,7 @@ test('VERSION and the files that repeat it agree', () => {
     assert.equal(lock.version, version);
     assert.equal(lock.packages[''].version, version);
     const env = fs.readFileSync(path.join(root, 'env', 'version.env'), 'utf8');
-    assert.match(env, new RegExp(`^APP_VERSION=${version.replace(/\./g, '\\.')}$`, 'm'), 'env/version.env tags the image');
+    assert.ok(env.split(/\r?\n/).includes(`APP_VERSION=${version}`), 'env/version.env tags the image');
     const sonar = fs.readFileSync(path.join(root, 'sonar-project.properties'), 'utf8');
-    assert.match(sonar, new RegExp(`^sonar\\.projectVersion=${version.replace(/\./g, '\\.')}$`, 'm'));
+    assert.ok(sonar.split(/\r?\n/).includes(`sonar.projectVersion=${version}`), 'run scripts/bump-version.sh');
 });
