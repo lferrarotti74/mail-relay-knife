@@ -18,6 +18,7 @@ mkdir -p "$WORK/src"
 tar -C src --exclude=node_modules -cf - . | tar -C "$WORK/src" -xf -
 cp VERSION "$WORK/VERSION"   # tests check that the version files agree
 cp -r env "$WORK/env"
+cp sonar-project.properties "$WORK/"
 
 step "Unit/integration tests (node --test)"
 run npm --prefix "$WORK/src" ci --no-audit --no-fund --silent

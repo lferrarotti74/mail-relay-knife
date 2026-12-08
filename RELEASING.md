@@ -41,7 +41,7 @@ until the project is considered stable.
 
 Except `ci.yml`, they call `lferrarotti74/github-workflows-templates`, pinned by commit SHA.
 
-**Secrets:** `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`, `REPO_TOKEN`.
+**Secrets:** `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`, `REPO_TOKEN`, `SONAR_TOKEN`.
 **Variables:** `IMAGE_ARCHS` (e.g. `linux/amd64,linux/arm64`), `ENABLE_PUSH`.
 
 The weekly build republishes the current version from `main` with updated OS packages, so a version tag

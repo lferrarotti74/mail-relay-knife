@@ -38,11 +38,14 @@ jobs:
       # Keep true: with false the template's detection job is skipped, and GitHub then skips the
       # security scan that depends on it through the build job
       enable_base_update_detection: true
-      enable_sonar_scan: false
+      enable_sonar_scan: true
+      sonar_project_key: lferrarotti74_mail-relay-knife
+      sonar_organization: lferrarotti74
     secrets:
       DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
       DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
       REPO_TOKEN: ${{ secrets.REPO_TOKEN }}
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
   # Build check for pull requests. Dependabot and forks get no secrets, so they are skipped
   # (ci.yml still builds and tests their changes).
@@ -60,7 +63,10 @@ jobs:
       enable_ghcr: false
       enable_security_scan: false
       enable_base_update_detection: false
-      enable_sonar_scan: false
+      enable_sonar_scan: true
+      sonar_project_key: lferrarotti74_mail-relay-knife
+      sonar_organization: lferrarotti74
     secrets:
       DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
       DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

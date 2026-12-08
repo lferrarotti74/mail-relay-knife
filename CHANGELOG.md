@@ -6,6 +6,7 @@ Versions before 0.6.0 were developed and used locally; they have no published im
 
 - Web UI updated to Express 5. A save request without a JSON body is now rejected
   instead of being accepted.
+- SonarQube Cloud analysis on pull requests and `main`.
 
 ## 0.6.1
 

@@ -87,7 +87,8 @@ Create a lightweight, self-contained Docker image (Alpine-based) that acts as a 
 - [x] `CONTRIBUTING.md` (Dev Container workflow, tests, conventions).
 - [x] Publishing workflows (shared templates pinned by SHA), `DOCKERHUB.md`, `CHANGELOG.md`; see `RELEASING.md`.
 - [x] Docker Scout, Dependabot (+ reviewer, manual merge), weekly rebuild, dev->main PR.
-- [ ] Not planned for now: SonarQube, GHCR.
+- [x] SonarQube Cloud analysis on pull requests and `main`.
+- [ ] Not planned for now: GHCR. Test coverage is not sent to SonarQube Cloud yet.
 - [ ] Open items: pin base image; see "Known Issues / TODO" below.
 - [x] Verification/Testing (In Docker).
     - [x] Verified Web UI config save (including users).
