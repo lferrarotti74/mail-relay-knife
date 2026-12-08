@@ -7,6 +7,7 @@ Versions before 0.6.0 were developed and used locally; they have no published im
 - Hardening (CSRF): requests that change something must send the header
   `X-Requested-With: mail-relay-knife`. The Web UI does this itself; **your own scripts that
   `POST` to the API need to add it**. Reload Web UI tabs left open across the upgrade.
+- The login password is compared in constant time without hashing it first.
 - Status badges in the README.
 
 ## 0.6.5

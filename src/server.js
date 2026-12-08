@@ -30,12 +30,22 @@ if (WEBUI_PASSWORD === 'changeme') {
     console.warn("WARNING: WEBUI_PASSWORD is set to default 'changeme'. Please set a secure password via environment variable.");
 }
 
-// Constant-time password comparison (hash first so lengths are always equal)
+// Constant-time password comparison. Both values are copied into zero-filled buffers of one size,
+// because timingSafeEqual needs equal lengths and returning early would reveal the password's length.
+// Nothing is hashed: the password is never stored, only compared.
+const expectedPassword = Buffer.from(WEBUI_PASSWORD);
+const COMPARE_BYTES = Math.max(1024, expectedPassword.length);
+const padded = (value) => {
+    const buffer = Buffer.alloc(COMPARE_BYTES);
+    value.copy(buffer); // anything beyond the buffer is cut off; the length check rejects it
+    return buffer;
+};
+const paddedPassword = padded(expectedPassword);
 const passwordMatches = (candidate) => {
     if (typeof candidate !== 'string') return false;
-    const a = crypto.createHash('sha256').update(candidate).digest();
-    const b = crypto.createHash('sha256').update(WEBUI_PASSWORD).digest();
-    return crypto.timingSafeEqual(a, b);
+    const given = Buffer.from(candidate);
+    const sameBytes = crypto.timingSafeEqual(padded(given), paddedPassword);
+    return sameBytes && given.length === expectedPassword.length;
 };
 
 // Minimal in-memory brute-force protection for the login endpoint

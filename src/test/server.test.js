@@ -277,6 +277,15 @@ test('every changing request made by the Web UI sends the header', () => {
     }
 });
 
+test('only the exact password is accepted', async () => {
+    // Fewer than 10 failures, then a success, so the lockout counter starts again
+    for (const wrong of ['', 'test-passwor', 'test-password ', 'test-password\0', 'Test-password',
+        'test-password' + 'x'.repeat(5000), ['test-password']]) {
+        assert.equal((await login(wrong)).res.status, 401, JSON.stringify(wrong).slice(0, 30));
+    }
+    assert.equal((await login()).res.status, 200);
+});
+
 // Keep last: exhausts the per-IP lockout for 127.0.0.1
 test('login lockout after repeated failures (even with the right password afterwards)', async () => {
     let last;
