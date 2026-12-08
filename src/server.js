@@ -3,6 +3,7 @@ const path = require('node:path');
 const fs = require('node:fs');
 const crypto = require('node:crypto');
 const cookieParser = require('cookie-parser');
+const { rateLimit } = require('express-rate-limit');
 const jwt = require('jsonwebtoken');
 const PostfixManager = require('./postfix-manager');
 const { envOrFile } = require('./env');
@@ -56,11 +57,25 @@ const recordFailure = (ip) => {
     }
 };
 
-app.use(express.json());
-app.use(cookieParser());
-
 // Serve public assets (login.html, css, js)
 app.use(express.static(path.join(__dirname, 'public')));
+
+// General request limit per client address for everything dynamic, on top of the login lockout.
+// Far above what the Web UI itself sends (it polls once a second while a save is applied).
+const REQUESTS_PER_MINUTE = 300;
+const tooMany = 'Too many requests. Try again in a minute.';
+app.use(rateLimit({
+    windowMs: 60 * 1000,
+    limit: REQUESTS_PER_MINUTE,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    message: { status: 'error', error: tooMany, message: tooMany },
+    // A reverse proxy adds these headers and "trust proxy" is deliberately off: no warning needed
+    validate: { xForwardedForHeader: false, forwardedHeader: false }
+}));
+
+app.use(express.json());
+app.use(cookieParser());
 
 // Authentication Middleware
 const requireAuth = (req, res, next) => {

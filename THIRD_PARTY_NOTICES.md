@@ -14,6 +14,7 @@ license. This file is a good-faith summary; the authoritative license text is in
 | express (+ transitive deps) | MIT | https://github.com/expressjs/express |
 | jsonwebtoken (+ transitive deps) | MIT | https://github.com/auth0/node-jsonwebtoken |
 | cookie-parser (+ transitive deps) | MIT | https://github.com/expressjs/cookie-parser |
+| express-rate-limit (+ transitive deps) | MIT | https://github.com/express-rate-limit/express-rate-limit |
 
 To list the full transitive set with licenses:
 
