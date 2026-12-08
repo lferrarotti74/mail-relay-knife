@@ -21,7 +21,7 @@ cp -r env "$WORK/env"
 cp sonar-project.properties "$WORK/"
 
 step "Unit/integration tests (node --test)"
-run npm --prefix "$WORK/src" ci --no-audit --no-fund --silent
+run npm --prefix "$WORK/src" ci --ignore-scripts --no-audit --no-fund --silent
 run npm --prefix "$WORK/src" test --silent
 
 step "Dependency audit (production)"
@@ -34,13 +34,13 @@ else
     echo "shellcheck not installed - skipped"
 fi
 
-if [ "${SKIP_DOCKER:-0}" != "1" ]; then
+if [[ "${SKIP_DOCKER:-0}" != "1" ]]; then
     step "Docker build + smoke test"
     run scripts/smoke-test.sh
 fi
 
 echo
-if [ "$failed" = 0 ]; then
+if [[ "$failed" = 0 ]]; then
     echo "ALL CHECKS PASSED"
 else
     echo "SOME CHECKS FAILED"

@@ -22,7 +22,7 @@ class Snapshot {
                 const copy = path.join(dir, String(i));
                 fs.copyFileSync(p, copy);
                 return { path: p, existed: true, copy, mode: st.mode & 0o7777, uid: st.uid, gid: st.gid };
-            } catch (e) {
+            } catch {
                 return { path: p, existed: false }; // missing or unreadable: nothing to restore
             }
         });

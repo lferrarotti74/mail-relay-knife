@@ -35,6 +35,7 @@ yarn-error.log*
 LICENSE*
 test_relay.sh
 sonar-project.properties
+coverage/
 scripts/
 src/test/
 

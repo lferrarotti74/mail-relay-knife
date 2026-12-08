@@ -2,6 +2,15 @@
 
 Versions before 0.6.0 were developed and used locally; they have no published image or tag.
 
+## 0.6.3
+
+- Hardening: the config watcher's trigger, status and log files moved from `/tmp` to
+  `/run/mail-relay-knife`, where only the trigger directory is writable by the Web UI user.
+- Hardening: no `X-Powered-By` header; dependencies are installed without install scripts;
+  the unused `pip`/`wheel` step is gone from the image.
+- Web UI accessibility: field labels, status messages, contrast of the DEV badge, reduced motion.
+- Code cleanup from the SonarQube Cloud findings; test coverage is now reported there.
+
 ## 0.6.2
 
 - Web UI updated to Express 5. A save request without a JSON body is now rejected

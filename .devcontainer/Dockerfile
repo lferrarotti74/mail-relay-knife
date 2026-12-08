@@ -5,13 +5,26 @@ FROM alpine:3
 
 RUN apk -U upgrade --no-cache && \
     apk add --no-cache \
-      nodejs npm postfix supervisor cyrus-sasl cyrus-sasl-login cyrus-sasl-crammd5 \
-      ca-certificates openssl bash libcap \
-      git openssh-client curl shellcheck jq \
-      libstdc++ procps
-
-# Mirror the production image setup (see ../Dockerfile)
-RUN mkdir -p /app/config /var/spool/postfix /var/lib/postfix /etc/postfix/certs /etc/sasl2 /var/log && \
+      bash \
+      ca-certificates \
+      curl \
+      cyrus-sasl \
+      cyrus-sasl-crammd5 \
+      cyrus-sasl-login \
+      git \
+      jq \
+      libcap \
+      libstdc++ \
+      nodejs \
+      npm \
+      openssh-client \
+      openssl \
+      postfix \
+      procps \
+      shellcheck \
+      supervisor && \
+    # Mirror the production image setup (see ../Dockerfile)
+    mkdir -p /app/config /var/spool/postfix /var/lib/postfix /etc/postfix/certs /etc/sasl2 /var/log && \
     setcap 'cap_net_bind_service=+ep' /usr/bin/node && \
     setcap 'cap_net_bind_service=+ep' /usr/libexec/postfix/master && \
     cp -r /etc/postfix /etc/postfix.dist && \

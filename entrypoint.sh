@@ -9,6 +9,12 @@ fi
 # Ensure config directory has correct permissions (critical for bind mounts)
 chown -R nobody:nobody /app/config
 
+# Runtime files of the config watcher: the Web UI (nobody) may only create the trigger file
+mkdir -p /run/mail-relay-knife/trigger
+chmod 755 /run/mail-relay-knife /run/mail-relay-knife/trigger
+chown root:root /run/mail-relay-knife
+chown nobody:nobody /run/mail-relay-knife/trigger
+
 # Generate Self-Signed Certs if missing
 if [ ! -f /etc/postfix/certs/cert.pem ]; then
     echo "Generating Self-Signed Certs..."
@@ -18,6 +24,7 @@ if [ ! -f /etc/postfix/certs/cert.pem ]; then
     case "${MAILNAME:-}" in
         ''|mail-relay|localhost|*[!A-Za-z0-9.-]*|[.-]*|*[.-]) ;;
         *[A-Za-z]*) san="DNS:$MAILNAME,$san" ;;
+        *) ;; # digits and dots only: not a hostname
     esac
     # openssl is installed at build time (see Dockerfile); no network access needed here
     openssl req -new -newkey rsa:2048 -days 365 -nodes -x509 \

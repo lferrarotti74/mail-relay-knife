@@ -59,7 +59,7 @@ async function copyText(text) {
     let ok = false;
     try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
     area.remove();
-    if (previous && previous.focus) previous.focus({ preventScroll: true });
+    if (previous?.focus) previous.focus({ preventScroll: true });
     return ok;
 }
 

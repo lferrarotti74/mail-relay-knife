@@ -66,7 +66,7 @@ show_help() {
 
 # Check for curl
 if ! command -v curl &> /dev/null; then
-    echo -e "${RED}Error: 'curl' is not installed. Please install it to use this script.${NC}"
+    echo -e "${RED}Error: 'curl' is not installed. Please install it to use this script.${NC}" >&2
     exit 1
 fi
 
@@ -90,7 +90,8 @@ while getopts "h:p:f:t:s:b:u:w:Svk-:" opt; do
                 *) echo "Invalid option: --${OPTARG}"; show_help; exit 1 ;;
             esac
             ;;
-        \?) echo "Invalid option: -$OPTARG"; show_help; exit 1 ;;
+        \?) echo "Invalid option: -$OPTARG" >&2; show_help; exit 1 ;;
+        *) show_help; exit 1 ;;
     esac
 done
 
@@ -113,22 +114,22 @@ URL="smtp://$HOST:$PORT"
 CMD=(curl --url "$URL" --mail-from "$FROM" --mail-rcpt "$TO" --upload-file "$EMAIL_FILE")
 
 # Add Auth if provided
-if [ -n "$USER" ]; then
+if [[ -n "$USER" ]]; then
     CMD+=(--user "$USER:$PASSWORD")
 fi
 
 # Add TLS flag if requested
-if [ "$USE_TLS" = true ]; then
+if [[ "$USE_TLS" = true ]]; then
     CMD+=(--ssl-reqd)
 fi
 
 # Add Insecure flag if requested
-if [ "$INSECURE_SSL" = true ]; then
+if [[ "$INSECURE_SSL" = true ]]; then
     CMD+=(-k)
 fi
 
 # Add Verbose flag
-if [ "$VERBOSE" = true ]; then
+if [[ "$VERBOSE" = true ]]; then
     CMD+=(-v)
 else
     CMD+=(-s)
@@ -144,11 +145,11 @@ EXIT_CODE=$?
 rm -f "$EMAIL_FILE"
 
 # Check Result
-if [ $EXIT_CODE -eq 0 ]; then
+if [[ $EXIT_CODE -eq 0 ]]; then
     echo -e "${GREEN}Success! Email sent to $TO from $FROM${NC}"
 else
-    echo -e "${RED}Failed to send email. (Exit Code: $EXIT_CODE)${NC}"
-    echo "Tip: Use -v to see detailed error logs."
+    echo -e "${RED}Failed to send email. (Exit Code: $EXIT_CODE)${NC}" >&2
+    echo "Tip: Use -v to see detailed error logs." >&2
 fi
 
 exit $EXIT_CODE
