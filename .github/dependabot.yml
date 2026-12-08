@@ -1,0 +1,27 @@
+version: 2
+updates:
+  - package-ecosystem: "docker"
+    directories: ["/", "/.devcontainer"]
+    schedule:
+      interval: "weekly"
+      day: "saturday"
+      time: "04:00"
+    target-branch: "dev"
+
+  - package-ecosystem: "npm"
+    directory: "/src"
+    schedule:
+      interval: "weekly"
+      day: "saturday"
+      time: "04:00"
+    target-branch: "dev"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "daily"
+    target-branch: "dev"
+    # Actions and templates are pinned to commit SHAs and updated by hand
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]

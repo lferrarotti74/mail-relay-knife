@@ -1,0 +1,38 @@
+# Opens the dev -> main pull request after a push to dev. Merging stays manual.
+# Bump the version before merging changes that affect the image: merging publishes it.
+name: Open PR from dev to main
+
+on:
+  push:
+    branches: [dev]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: dev-to-main-pr
+  cancel-in-progress: true
+
+jobs:
+  open-pr:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create PR from dev to main (if none exists)
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7.1.0
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const { owner, repo } = context.repo;
+            const base = 'main';
+            const head = 'dev';
+            const open = await github.rest.pulls.list({ owner, repo, state: 'open', base, head: `${owner}:${head}` });
+            if (open.data.length > 0) return core.info('PR from dev to main already exists.');
+            const diff = await github.rest.repos.compareCommitsWithBasehead({ owner, repo, basehead: `${base}...${head}` });
+            if (diff.data.files.length === 0) return core.info('No file changes between main and dev.');
+            const res = await github.rest.pulls.create({
+              owner, repo, base, head,
+              title: 'Sync dev into main',
+              body: 'Automated pull request from dev to main. Check that the version was bumped if the image changed.',
+            });
+            core.info(`Created PR #${res.data.number}`);

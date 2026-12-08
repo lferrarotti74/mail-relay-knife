@@ -31,7 +31,10 @@ until the project is considered stable.
 | Workflow | Runs on | Does |
 |----------|---------|------|
 | `ci.yml` | push / PR to `main`, `dev` | tests, audit, ShellCheck, Docker smoke test |
-| `build.yml` | PR; push to `main`; manual | multi-arch build; publishes only from `main` with `ENABLE_PUSH=true` |
+| `build.yml` | PR; push to `main`; weekly; manual | multi-arch build; publishes only from `main` with `ENABLE_PUSH=true` |
+| `docker-scout.yml` | PR to `main` | Scout comparison and policies |
+| `dependabot-reviewer.yml` | Dependabot PRs to `dev` | reviews them; merging is manual |
+| `dev-to-main-pr.yml` | push to `dev` | opens the `dev` to `main` PR if none is open |
 | `create-release.yml` | manual | tag + GitHub Release (dry run by default) |
 | `dockerhub-description.yml` | `DOCKERHUB.md` changes on `main`; manual | Docker Hub overview |
 | `sync-main-to-dev.yml` | push to `main` | merges `main` back into `dev` |
@@ -40,6 +43,9 @@ Except `ci.yml`, they call `lferrarotti74/github-workflows-templates`, pinned by
 
 **Secrets:** `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`, `REPO_TOKEN`.
 **Variables:** `IMAGE_ARCHS` (e.g. `linux/amd64,linux/arm64`), `ENABLE_PUSH`.
+
+The weekly build republishes the current version from `main` with updated OS packages, so a version tag
+can change its digest without a code change. Pin a digest if you need an identical image.
 
 ## Pre-release checklist
 
