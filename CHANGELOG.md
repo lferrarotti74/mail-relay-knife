@@ -2,6 +2,12 @@
 
 Versions before 0.6.0 were developed and used locally; they have no published image or tag.
 
+## 0.6.4
+
+- Published images are now scanned by OSV-Scanner as intended (the step never ran before), and
+  Grype and OSV results appear under GitHub code scanning next to Trivy's.
+- Small code cleanup in the Web UI.
+
 ## 0.6.3
 
 - Hardening: the config watcher's trigger, status and log files moved from `/tmp` to

@@ -70,7 +70,7 @@ document.getElementById('caRemoveBtn').addEventListener('click', () => {
 // Whole number from an <input type=number>; NaN (empty/invalid) makes the server refuse the save.
 function intField(id) {
     const v = document.getElementById(id).value.trim();
-    return /^\d+$/.test(v) ? Number.parseInt(v, 10) : NaN;
+    return /^\d+$/.test(v) ? Number.parseInt(v, 10) : Number.NaN;
 }
 
 // Show the running version (footer) and a DEV badge for development builds.

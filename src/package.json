@@ -1,6 +1,6 @@
 {
   "name": "mail-relay-knife-webui",
-  "version": "0.6.3",
+  "version": "0.6.4",
   "description": "Web UI for Mail Relay Knife (Postfix relay in Docker)",
   "main": "server.js",
   "scripts": {
