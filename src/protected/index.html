@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mail Relay Knife Configuration</title>
+    <link rel="icon" href="/favicon.ico" sizes="32x32">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; background: #f4f4f9; }
+        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        h1 { color: #333; }
+        /* Sized in em so it follows the text next to it (title and footer) */
+        .brand-icon { width: 1.15em; height: 1.15em; vertical-align: -0.22em; margin-right: 0.35em; }
+        h2 { border-bottom: 1px solid #eee; padding-bottom: 10px; margin-top: 0; color: #555; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: 500; }
+        input[type="text"], input[type="password"], input[type="number"], select { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; }
+        textarea { box-sizing: border-box; }
+        .checkbox-group { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+        .checkbox-group input { width: auto; }
+        .help-text { font-size: 0.85em; color: #666; margin-top: 4px; }
+        button { background: #0056b3; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; font-size: 16px; }
+        button:hover { background: #004494; }
+        #status { margin-top: 15px; padding: 10px; border-radius: 4px; display: none; }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        #certBanner { display: none; padding: 12px 16px; border-radius: 6px; margin-bottom: 20px; border: 1px solid; }
+        #certBanner.warn { background: #fff3cd; color: #856404; border-color: #ffeeba; }
+        #certBanner.danger { background: #f8d7da; color: #721c24; border-color: #f5c6cb; }
+        #certBanner a { color: inherit; font-weight: 600; }
+        html { scroll-behavior: smooth; }
+        #sslSection { scroll-margin-top: 12px; }
+        button.small { padding: 6px 10px; font-size: 13px; background: #6c757d; white-space: nowrap; }
+        button.small:hover { background: #565e64; }
+        .file-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 6px; }
+        .file-row .help-text { margin: 0; }
+        button.small.danger { background: #dc3545; }
+        button.small.danger:hover { background: #b02a37; }
+        .user-note { flex-basis: 100%; margin-top: -4px; }
+        #devBadge { display: none; font-size: 0.4em; vertical-align: middle; background: #fd7e14; color: white; padding: 3px 8px; border-radius: 10px; letter-spacing: 1px; }
+        #appFooter { text-align: center; color: #888; font-size: 0.85em; margin: 30px 0 80px; }
+        /* Sits in the margin right next to the 800px content column; screen edge on narrow windows */
+        #scrollNav { position: fixed; left: calc(50% + 440px); bottom: 20px; display: flex; flex-direction: column; gap: 8px; z-index: 50; }
+        #scrollNav button { width: 44px; height: 44px; padding: 0; border-radius: 50%; font-size: 20px; line-height: 1; box-shadow: 0 2px 6px rgba(0,0,0,0.3); opacity: 0.85; }
+        #scrollNav button:hover { opacity: 1; }
+        #scrollNav button.hidden { display: none; }
+        @media (max-width: 960px) { #scrollNav { left: auto; right: 20px; } }
+        #sslSection:target { box-shadow: 0 0 0 2px #0056b3, 0 2px 4px rgba(0,0,0,0.1); }
+    </style>
+</head>
+<body>
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h1><img src="/favicon.svg" alt="" class="brand-icon">Mail Relay Knife <span id="devBadge" title="Development build">DEV</span></h1>
+        <button onclick="logout()" style="width: auto; background: #6c757d;">Logout</button>
+    </div>
+
+    <div id="certBanner" role="alert"></div>
+
+    <div class="card">
+        <h2>General Settings</h2>
+        <div class="form-group">
+            <label for="mailname">Mail Name (Hostname)</label>
+            <input type="text" id="mailname" placeholder="mail-relay">
+            <div class="help-text">The hostname used for EHLO/HELO and message headers (e.g., mail.example.com).</div>
+        </div>
+        <div class="form-group">
+            <label for="logLevel">Log Level</label>
+            <select id="logLevel">
+                <option value="info">Info (Standard)</option>
+                <option value="debug">Debug (Verbose)</option>
+            </select>
+            <div class="help-text">Set to 'Debug' to enable verbose logging for SMTP processes (useful for troubleshooting).</div>
+        </div>
+    </div>
+    
+    <div class="card">
+        <h2>Upstream Relay (Exit Connection)</h2>
+        <div class="form-group">
+            <label for="upstreamHost">SMTP Host</label>
+            <input type="text" id="upstreamHost" placeholder="e.g. smtp.example.com">
+            <div class="help-text">The external SMTP server hostname that will actually deliver the email. Leave empty to try direct delivery (not recommended for dynamic IPs).</div>
+        </div>
+        <div class="form-group">
+            <label for="upstreamPort">SMTP Port</label>
+            <input type="number" id="upstreamPort" value="587">
+            <div class="help-text">Common ports: 587 (Submission), 465 (SMTPS), 25 (Standard).</div>
+        </div>
+        <div class="form-group">
+            <label for="upstreamSecurity">Security</label>
+            <select id="upstreamSecurity">
+                <option value="none">None</option>
+                <option value="starttls">STARTTLS (usually port 587)</option>
+                <option value="tls">TLS/SSL - implicit (usually port 465)</option>
+            </select>
+            <div class="help-text">Encryption method for the connection.</div>
+        </div>
+
+        <div class="checkbox-group" id="verifyCertGroup">
+            <input type="checkbox" id="upstreamVerify">
+            <label for="upstreamVerify">Verify the upstream server's certificate (recommended)</label>
+        </div>
+        <div class="help-text" id="verifyCertHelp" style="margin-bottom: 15px;">Without verification the connection is encrypted but anyone in the path could impersonate the server and read the credentials. For an internal or self-signed upstream, add its CA below instead of unticking this.</div>
+        <div class="form-group" id="upstreamCaGroup">
+            <label for="upstreamCa">Custom CA certificate(s) for the upstream (PEM, optional) <span id="upstreamCaInfo" style="font-weight: normal; font-size: 0.85em; color: #555;"></span></label>
+            <textarea id="upstreamCa" rows="4" placeholder="-----BEGIN CERTIFICATE----- ... -----END CERTIFICATE-----" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; font-family: monospace; font-size: 12px;"></textarea>
+            <div class="file-row">
+                <button type="button" class="small load-file" data-target="upstreamCa" data-kind="cert">Load from file</button>
+                <input type="file" accept=".pem,.crt,.cer,.key" aria-label="Upstream CA file" hidden>
+                <button type="button" class="small danger" id="caRemoveBtn" style="display: none;">Remove CA</button>
+                <span class="help-text file-msg" role="status"></span>
+                <span class="help-text" id="caRemoveNote" role="status"></span>
+            </div>
+            <div class="help-text">For an internal or self-signed upstream: paste the CA that signed its certificate (or the server certificate itself). It is trusted <em>in addition to</em> the public CAs. Public certificates only: never paste a private key.</div>
+        </div>
+        
+        <div class="checkbox-group" style="margin-top: 15px;">
+            <input type="checkbox" id="upstreamAuth">
+            <label for="upstreamAuth">Enable Authentication</label>
+        </div>
+        
+        <div id="authFields" style="display:none;">
+            <div class="form-group">
+                <label for="upstreamUser">Username</label>
+                <input type="text" id="upstreamUser">
+                <div class="help-text">Login username for the upstream SMTP server.</div>
+            </div>
+            <div class="form-group">
+                <label for="upstreamPass">Password</label>
+                <input type="password" id="upstreamPass">
+                <div class="help-text">Login password or App Password.</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Internal Listeners</h2>
+        <p class="help-text">Select which ports this container should listen on for incoming mail.</p>
+        
+        <div class="checkbox-group">
+            <input type="checkbox" id="port25">
+            <label for="port25">Port 25 (Standard SMTP)</label>
+        </div>
+        <div class="checkbox-group">
+            <input type="checkbox" id="port587">
+            <label for="port587">Port 587 (Submission - STARTTLS)</label>
+        </div>
+        <div class="checkbox-group">
+            <input type="checkbox" id="port465">
+            <label for="port465">Port 465 (SMTPS - SSL)</label>
+        </div>
+        <div class="checkbox-group">
+            <input type="checkbox" id="port2525">
+            <label for="port2525">Port 2525 (Alternative)</label>
+        </div>
+        <div class="checkbox-group">
+            <input type="checkbox" id="tlsAuthOnly">
+            <label for="tlsAuthOnly">Require TLS before login (recommended)</label>
+        </div>
+        <div class="help-text">Passwords are only accepted after STARTTLS on ports 25/2525. Ports 587 and 465 always use TLS.</div>
+    </div>
+
+    <div class="card">
+        <h2>Access Control (Relay Rules)</h2>
+        
+        <div class="form-group">
+            <label for="relayNetworks">Relay Networks (RELAY_NETWORKS)</label>
+            <input type="text" id="relayNetworks" placeholder="Empty = localhost only (recommended)">
+            <div class="help-text">Space-separated list of trusted IP networks (CIDR) allowed to relay mail without authentication. 
+            <br>Example: <code>127.0.0.0/8 192.168.1.0/24 10.0.0.0/8</code>. If empty (the default), only localhost can relay without authentication; other clients must use an Internal User (SASL). Add only networks you fully trust.</div>
+            <div id="networksWarning" role="alert" style="display: none; margin-top: 8px; padding: 10px 12px; border-radius: 6px; border: 1px solid; font-size: 0.9em;"></div>
+        </div>
+
+        <div class="form-group">
+            <label for="relayDomains">Relay Domains (RELAY_DOMAINS)</label>
+            <input type="text" id="relayDomains" placeholder="">
+            <div class="help-text">Space-separated list of destination domains this server is willing to relay mail FOR. 
+            <br>Leave empty to rely only on Trusted Networks (Pure Relay). If you are a gateway for a specific domain, list it here.</div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Internal Authentication (Incoming)</h2>
+        <p class="help-text">Create users allowed to authenticate and relay mail (SASL). This enables relaying from any network if authenticated.</p>
+        
+        <div id="usersList">
+            <!-- Users will be added here -->
+        </div>
+        
+        <button type="button" onclick="addUserRow()" style="background: #28a745; padding: 5px 10px; font-size: 14px; margin-top: 10px;">+ Add User</button>
+    </div>
+
+    <div class="card" id="limitsSection">
+        <h2>Limits &amp; Sender Control</h2>
+        <p class="help-text">Protects your upstream account if a client is compromised or misbehaves. Rate limits do not apply to the trusted networks (Relay Networks).</p>
+
+        <div class="form-group">
+            <label for="limMessageSizeMB">Maximum message size (MB)</label>
+            <input type="number" id="limMessageSizeMB" min="0">
+            <div class="help-text">Larger messages are refused immediately. Keep it at or below what your upstream accepts (e.g. Gmail 25, SES 10). 0 = unlimited.</div>
+        </div>
+        <div class="form-group">
+            <label for="limMessageRate">Messages per minute, per client</label>
+            <input type="number" id="limMessageRate" min="0">
+            <div class="help-text">Per client IP, for clients outside the trusted networks. 0 = unlimited.</div>
+        </div>
+        <div class="form-group">
+            <label for="limConnRate">New connections per minute, per client</label>
+            <input type="number" id="limConnRate" min="0">
+            <div class="help-text">0 = unlimited.</div>
+        </div>
+        <div class="form-group">
+            <label for="limConnCount">Simultaneous connections, per client</label>
+            <input type="number" id="limConnCount" min="0">
+            <div class="help-text">0 = unlimited.</div>
+        </div>
+        <div class="form-group">
+            <label for="limRcptRate">Recipients per minute, per client</label>
+            <input type="number" id="limRcptRate" min="0">
+            <div class="help-text">0 = unlimited.</div>
+        </div>
+        <div class="form-group">
+            <label for="limRcptLimit">Maximum recipients per message</label>
+            <input type="number" id="limRcptLimit" min="0">
+            <div class="help-text">At least 1.</div>
+        </div>
+
+        <h3 style="margin-bottom: 8px;">Sender control</h3>
+        <div class="checkbox-group">
+            <input type="checkbox" id="senderEnforce">
+            <label for="senderEnforce">Authenticated users may only send as their own login address</label>
+        </div>
+        <div class="help-text" style="margin-bottom: 15px;">A user named <code>alice@example.com</code> can only use that sender address; a user named <code>bob</code> can only use <code>bob@&lt;Mailname&gt;</code>. Untick if your clients send as other addresses (or list them below).</div>
+        <div class="form-group">
+            <label for="senderShared">Shared sender addresses (optional)</label>
+            <input type="text" id="senderShared" placeholder="noreply@example.com, alerts@example.com">
+            <div class="help-text">Addresses every authenticated user may send as (only used with the option above).</div>
+        </div>
+        <div class="form-group">
+            <label for="senderDomains">Allowed sender domains (optional)</label>
+            <input type="text" id="senderDomains" placeholder="example.com, .example.org">
+            <div class="help-text">If set, the sender address of <em>every</em> message (also from trusted networks) must belong to one of these domains. <code>.example.org</code> includes subdomains. Bounce messages with an empty sender are refused.</div>
+        </div>
+    </div>
+
+    <div class="card" id="sslSection">
+        <h2>SSL/TLS Certificates (Internal)</h2>
+        <p class="help-text">Paste your custom Certificate and Private Key (PEM format) here to use for internal TLS connections. <br>If left empty, self-signed certificates will be generated automatically.</p>
+        
+        <div class="form-group">
+            <label>Generate a self-signed certificate</label>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                <input type="text" id="genCn" placeholder="Common name (e.g. mail.example.com)" style="flex: 2; min-width: 200px;">
+                <input type="text" id="genSan" placeholder="Extra names/IPs, comma separated (optional)" style="flex: 2; min-width: 200px;">
+                <input type="number" id="genDays" value="365" min="1" max="3650" title="Validity (days)" style="width: 90px;">
+                <button type="button" onclick="generateSelfSigned()" id="genBtn">Generate</button>
+            </div>
+            <p class="help-text">Fills the fields below with a new RSA-2048 certificate and key. Nothing is applied until you click <b>Save Configuration</b>. Clients will not trust a self-signed certificate by default.</p>
+            <div id="genStatus" class="help-text"></div>
+        </div>
+        <div class="form-group">
+            <label for="sslCert">Certificate (PEM) <span id="certInfo" style="font-weight: normal; font-size: 0.85em; color: #555;"></span></label>
+            <textarea id="sslCert" rows="5" placeholder="-----BEGIN CERTIFICATE----- ... -----END CERTIFICATE-----" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; font-family: monospace; font-size: 12px;"></textarea>
+            <div class="file-row">
+                <button type="button" class="small load-file" data-target="sslCert" data-kind="cert">Load from file</button>
+                <input type="file" accept=".pem,.crt,.cer,.key" aria-label="Certificate file" hidden>
+                <div id="certCopyRow" style="display: none; align-items: center; gap: 10px;">
+                    <button type="button" class="small" id="certCopyBtn">Copy certificate</button>
+                    <span class="help-text" id="certCopyNote" style="margin: 0;"></span>
+                </div>
+                <span class="help-text file-msg" role="status"></span>
+            </div>
+            <textarea id="certCopyFallback" rows="5" readonly aria-label="Certificate to copy" style="display: none; width: 100%; margin-top: 6px; font-family: monospace; font-size: 12px;"></textarea>
+        </div>
+        <div class="form-group">
+            <label for="sslKey">Private Key (PEM)</label>
+            <textarea id="sslKey" rows="5" placeholder="-----BEGIN PRIVATE KEY----- ... -----END PRIVATE KEY-----" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; font-family: monospace; font-size: 12px;"></textarea>
+            <div class="file-row">
+                <button type="button" class="small load-file" data-target="sslKey" data-kind="key">Load from file</button>
+                <input type="file" accept=".pem,.crt,.cer,.key" aria-label="Private key file" hidden>
+                <span class="help-text file-msg" role="status"></span>
+            </div>
+            <div id="certRemoveRow" class="file-row" style="margin-top: 15px; display: none;">
+                <button type="button" class="small danger" id="certRemoveBtn">Remove certificate and key</button>
+                <span class="help-text" id="certRemoveNote" role="status"></span>
+            </div>
+        </div>
+    </div>
+
+    <button onclick="saveConfig()">Save Configuration & Reload Postfix</button>
+    <div id="status" style="white-space: pre-wrap;"></div>
+    <div id="applyInfo" class="help-text" style="margin-top: 8px; white-space: pre-wrap;"></div>
+
+    <div id="appFooter"><img src="/favicon.svg" alt="" class="brand-icon">Mail Relay Knife <span id="appVersion"></span></div>
+
+    <div id="scrollNav">
+        <button type="button" id="scrollTopBtn" class="hidden" title="Go to top" aria-label="Scroll to top">&#9650;</button>
+        <button type="button" id="scrollBottomBtn" title="Go to bottom" aria-label="Scroll to bottom">&#9660;</button>
+    </div>
+    <script src="networks.js"></script>
+    <script src="copy-tools.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+# Keep the build context minimal and free of secrets.
+# The Dockerfile only needs: src/, VERSION, supervisord.conf, rsyslog.conf, entrypoint.sh
+
+# Runtime data (bind mounts)
+data/
+
+# Secrets / local configuration
+.env
+.env.*
+*.pem
+*.key
+*.crt
+sasl_passwd*
+sasldb*
+config.json
+
+# Git metadata
+.git/
+.gitignore
+.gitattributes
+.github/
+
+# Docker / compose files
+Dockerfile*
+docker-compose*.yml
+.dockerignore
+
+# Node.js (any depth, e.g. src/node_modules would otherwise overwrite the image's modules)
+**/node_modules
+npm-debug.log*
+yarn-error.log*
+
+# Documentation & project meta (not needed at runtime)
+*.md
+LICENSE*
+test_relay.sh
+scripts/
+src/test/
+
+# IDEs / OS / tooling
+.devcontainer/
+.vscode/
+.idea/
+.claude/
+.DS_Store
+Thumbs.db
+*.swp
+
+# Logs & temporary files
+*.log
+logs/
+cookies.txt
+tmp/

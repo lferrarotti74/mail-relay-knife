@@ -1,0 +1,30 @@
+name: Create Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag to create, v + the content of VERSION (e.g. v1.2.0)'
+        required: true
+      dry_run:
+        description: 'Dry run mode (no release creation)'
+        required: false
+        type: boolean
+        default: true
+      force:
+        description: 'Force overwrite existing tag'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  call-reusable:
+    uses: lferrarotti74/github-workflows-templates/.github/workflows/create-release.yml@add5ae01b3210099a0330f3823b176124c843881
+    with:
+      tag: ${{ inputs.tag }}
+      dry_run: ${{ inputs.dry_run }}
+      force: ${{ inputs.force }}

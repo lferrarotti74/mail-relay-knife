@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mail Relay Knife - Login</title>
+    <link rel="icon" href="/favicon.ico" sizes="32x32">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; max-width: 400px; margin: 100px auto; padding: 20px; background: #f4f4f9; text-align: center; }
+        .card { background: white; padding: 30px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        h1 { color: #333; margin-bottom: 20px; }
+        input[type="password"] { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; margin-bottom: 20px; font-size: 16px; }
+        button { background: #0056b3; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; font-size: 16px; width: 100%; }
+        button:hover { background: #004494; }
+        /* Same footer as the main page, deliberately without the version (anonymous visitors) */
+        #appFooter { color: #888; font-size: 0.85em; margin-top: 30px; }
+        .brand-icon { width: 1.15em; height: 1.15em; vertical-align: -0.22em; margin-right: 0.35em; }
+        #error { color: #721c24; background: #f8d7da; padding: 10px; border-radius: 4px; margin-top: 15px; display: none; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>Mail Relay Knife<br>Login</h1>
+        <form id="loginForm">
+            <input type="password" id="password" placeholder="Enter Password" required autofocus>
+            <button type="submit">Sign In</button>
+        </form>
+        <div id="error"></div>
+    </div>
+    <div id="appFooter"><img src="/favicon.svg" alt="" class="brand-icon">Mail Relay Knife</div>
+
+    <script>
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const password = document.getElementById('password').value;
+            const errorDiv = document.getElementById('error');
+            
+            try {
+                const res = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ password })
+                });
+                
+                if (res.ok) {
+                    location.href = '/';
+                } else {
+                    const data = await res.json();
+                    errorDiv.textContent = data.error || 'Login failed';
+                    errorDiv.style.display = 'block';
+                }
+            } catch (err) {
+                console.error('Login error:', err);
+                errorDiv.textContent = 'Connection error';
+                errorDiv.style.display = 'block';
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+# =============================================================================
+# Secrets & local configuration (NEVER commit these)
+# =============================================================================
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.p12
+sasl_passwd*
+sasldb*
+config.json
+
+# Local compose files (copy docker-compose.example.yml -> docker-compose.yml)
+docker-compose.yml
+docker-compose.override.yml
+!docker-compose.example.yml
+
+# =============================================================================
+# Runtime data (bind mounts: config, postfix, spool, sasl2)
+# =============================================================================
+data/
+
+# =============================================================================
+# Node.js
+# =============================================================================
+node_modules/
+npm-debug.log*
+yarn-error.log*
+# NOTE: package-lock.json IS committed on purpose (reproducible builds)
+
+# =============================================================================
+# IDEs / OS / tooling
+# =============================================================================
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+.claude/settings.local.json
+
+# =============================================================================
+# Logs & temporary files
+# =============================================================================
+*.log
+logs/
+cookies.txt
+tmp/
+
+# Local dev-container overrides
+.devcontainer/version.local

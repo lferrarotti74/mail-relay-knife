@@ -1,0 +1,102 @@
+services:
+  mail-relay:
+    # Build locally from the Dockerfile; replace with a published image once available
+    build: .
+    image: mail-relay-knife:latest
+    container_name: ${CONTAINER_NAME:-mail-relay}
+    restart: unless-stopped
+    
+    # Port Mappings
+    ports:
+      # SECURITY: read "Securing a Deployment" in SECURITY.md before changing these.
+      # Web UI: plain HTTP and controls all credentials, so it is reachable from this host only.
+      # From another machine use a tunnel (ssh -L 8080:127.0.0.1:8080 user@host), a VPN or an HTTPS proxy.
+      - "127.0.0.1:${PORT_WEBUI:-8080}:8080"
+      
+      # SMTP Listener Ports: open on ALL host addresses and not filtered by ufw. Remove the ones you do
+      # not use, or bind them to one address, e.g. "192.168.1.10:587:587".
+      # 465 and 2525 are disabled by default (enable them in the Web UI).
+      - "${PORT_SMTP:-25}:25"
+      - "${PORT_SUBMISSION:-587}:587"
+      - "${PORT_SMTPS:-465}:465"
+      - "${PORT_ALT:-2525}:2525"
+    
+    # Environment variables (Inline)
+    # environment:
+    #   - MAILNAME=mail-relay
+    #   - WEBUI_PASSWORD=securepassword
+    #   - LOG_LEVEL=info
+    #   - UPSTREAM_HOST=smtp.example.com
+    #   - UPSTREAM_PORT=587
+    #   - UPSTREAM_USERNAME=user@example.com
+    #   - UPSTREAM_PASSWORD=password
+    #   - RELAY_NETWORKS=            # empty = localhost only (secure default); e.g. 192.168.1.0/24
+    #   - SASL_USERS=user:pass,user2:pass2
+    
+    # Docker secrets (alternative to keeping passwords in .env). Uncomment, create the files
+    # (chmod 444: the Web UI runs as 'nobody'), and add `secrets: [...]` below the service:
+    #   environment:
+    #     - UPSTREAM_PASSWORD_FILE=/run/secrets/upstream_password
+    #     - WEBUI_PASSWORD_FILE=/run/secrets/webui_password
+    #   secrets:
+    #     - upstream_password
+    #     - webui_password
+    # and at the top level:
+    #   secrets:
+    #     upstream_password: { file: ./secrets/upstream_password.txt }
+    #     webui_password:    { file: ./secrets/webui_password.txt }
+
+    # Environment variables (File)
+    # Use .env file for sensitive values like passwords
+    env_file:
+      - .env
+
+    volumes:
+      # Persistent Data
+      # 1. Configuration (Web UI settings)
+      - ./data/config:/app/config
+      
+      # 2. Postfix Configuration (Main.cf, Master.cf, Custom Certs)
+      - ./data/postfix:/etc/postfix
+      
+      # 3. Postfix Spool (Mail Queue)
+      - ./data/spool:/var/spool/postfix
+      
+      # 4. SASL Database (User Authentication)
+      - ./data/sasl2:/etc/sasl2
+
+    # Resource Limits
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "0.5"
+
+# -----------------------------------------------------------------------------
+# Configuration Guide
+# -----------------------------------------------------------------------------
+# 
+# 1. Web UI:
+#    Access http://localhost:8080 to configure:
+#    - Upstream Relay (Gmail, AWS SES, etc.)
+#    - Trusted Networks (RELAY_NETWORKS, empty = localhost only)
+#    - Accepted Domains (RELAY_DOMAINS)
+#    - Internal Users (SASL Auth)
+#    - TLS Certificates
+#
+# 2. Persistence (Bind Mounts):
+#    - ./data/config: Stores config.json (Web UI settings).
+#    - ./data/postfix: Stores active Postfix config and certs.
+#    - ./data/spool: Stores the mail queue (deferred, active, etc.).
+#    - ./data/sasl2: Stores the SASL user database.
+#
+# 3. Security:
+#    - The Web UI runs as non-root (nobody).
+#    - Postfix processes run as non-root (postfix).
+#    - Published ports bypass ufw: bind them narrowly or filter in a firewall in front of the host.
+#    - By default NO network is trusted (localhost only): clients must authenticate
+#      with SASL_USERS. If you add RELAY_NETWORKS, remember that with Docker's userland
+#      proxy external clients can appear to come from a private (trusted) address
+#      => open relay. See SECURITY.md, "Securing a Deployment".
+#    - Set JWT_SECRET (random string) in .env so Web UI sessions survive restarts,
+#      and COOKIE_SECURE=true when serving the Web UI over HTTPS.

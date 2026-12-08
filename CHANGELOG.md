@@ -1,0 +1,35 @@
+# Changelog
+
+Versions before 0.6.0 were developed and used locally; they have no published image or tag.
+
+## 0.6.0
+
+First public version.
+
+- Publishing workflows, Docker Hub overview and this changelog.
+
+## 0.5.x
+
+- Remove button for the custom upstream CA.
+- Footer on the login page (without the version number).
+- Deployment security guide; examples publish the Web UI on `127.0.0.1` only.
+
+## 0.4.0
+
+- Remove the custom certificate and key and return to the default certificate.
+
+## 0.3.x
+
+- Load certificate, private key and upstream CA from a file.
+- The certificate generator is prefilled only for self-signed certificates.
+
+## 0.2.x
+
+- Copy button for the certificate; generate and copy SASL user passwords.
+- Favicon and icon.
+
+## 0.1.x
+
+- Postfix relay on Alpine with a Web UI: upstream smart host with verified TLS and custom CA, SASL users,
+  certificates, limits and sender control, transactional apply, write-only secrets, secure defaults.
+- Default certificate with subject alternative names; Postfix compatibility warnings fixed.

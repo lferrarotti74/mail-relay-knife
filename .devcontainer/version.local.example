@@ -1,0 +1,3 @@
+# Copy to .devcontainer/version.local (git-ignored) to show a custom version in the Dev Container's Web UI.
+# Without it the UI shows "<VERSION>-dev". Restart .devcontainer/start.sh after changing it.
+APP_VERSION=9.9.9-test

@@ -1,0 +1,37 @@
+{
+  "name": "mail-relay-knife (dev)",
+  "build": { "dockerfile": "Dockerfile", "context": "." },
+  "workspaceFolder": "/workspace",
+  "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind,consistency=cached",
+  "remoteUser": "root",
+  "containerEnv": {
+    "WEBUI_PASSWORD": "devpassword",
+    "JWT_SECRET": "dev-only-not-a-secret",
+    "MAILNAME": "mail-relay-dev",
+    "DEV_MODE": "1",
+    "LOG_LEVEL": "debug"
+  },
+  "postCreateCommand": "bash .devcontainer/post-create.sh",
+  "forwardPorts": [8080, 25, 587, 465, 2525],
+  "portsAttributes": {
+    "8080": { "label": "Web UI", "onAutoForward": "notify" },
+    "25": { "label": "SMTP" },
+    "587": { "label": "Submission" },
+    "465": { "label": "SMTPS" },
+    "2525": { "label": "Alt SMTP" }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "dbaeumer.vscode-eslint",
+        "timonwong.shellcheck",
+        "ms-azuretools.vscode-docker",
+        "redhat.vscode-yaml",
+        "editorconfig.editorconfig"
+      ],
+      "settings": {
+        "terminal.integrated.defaultProfile.linux": "bash"
+      }
+    }
+  }
+}
