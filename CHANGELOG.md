@@ -5,7 +5,8 @@ Versions before 0.6.0 were developed and used locally; they have no published im
 ## 0.6.1
 
 - The security scan of published images now runs (it was skipped in 0.6.0).
-- Weekly rebuild for Alpine security fixes, Docker Scout on pull requests, Dependabot.
+- Weekly rebuild for Alpine security fixes, Docker Scout on pull requests, Dependabot
+  (its reviewer runs on `pull_request`, since GitHub now blocks `pull_request_target`).
 
 ## 0.6.0
 

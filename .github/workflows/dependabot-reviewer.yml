@@ -1,18 +1,23 @@
+# Reviews Dependabot pull requests to dev. Merging stays manual: dev has no required checks,
+# so auto-merge would merge at once, before CI finishes.
+# Trigger is pull_request: GitHub blocks pull_request_target in public repositories by default.
+# Dependabot runs only receive Dependabot secrets, so REPO_TOKEN must exist there.
 name: Dependabot Reviewer
 
 on:
-  pull_request_target:
+  pull_request:
     branches: [dev]
 
 permissions:
-  pull-requests: write
-  contents: write
+  contents: read
 
 jobs:
   dependabot-review:
+    permissions:
+      contents: write
+      pull-requests: write
     uses: lferrarotti74/github-workflows-templates/.github/workflows/dependabot-reviewer.yml@add5ae01b3210099a0330f3823b176124c843881
     with:
-      # Off on purpose: dev has no required checks, so auto-merge would merge at once, before CI finishes
       auto_merge: false
     secrets:
       REPO_TOKEN: ${{ secrets.REPO_TOKEN }}
