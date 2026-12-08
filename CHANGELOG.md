@@ -10,6 +10,7 @@ Versions before 0.6.0 were developed and used locally; they have no published im
 - Fixed: saving an empty or partial configuration (such as `[]` or `{}`) was accepted
   and reset the stored settings and SASL users.
 - SonarQube Cloud analysis on pull requests and `main`.
+- The image is also published to `ghcr.io/lferrarotti74/mail-relay-knife`.
 
 ## 0.6.1
 

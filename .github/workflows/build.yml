@@ -32,7 +32,8 @@ jobs:
       enable_push: ${{ vars.ENABLE_PUSH == 'true' && github.ref == 'refs/heads/main' }}
       env_file_path: env/version.env
       version_var_name: APP_VERSION
-      enable_ghcr: false
+      # Also publishes ghcr.io/<owner>/mail-relay-knife, using the built-in token
+      enable_ghcr: true
       # The scan pulls the published "latest" image, so it only makes sense when publishing
       enable_security_scan: ${{ vars.ENABLE_PUSH == 'true' && github.ref == 'refs/heads/main' }}
       # Keep true: with false the template's detection job is skipped, and GitHub then skips the

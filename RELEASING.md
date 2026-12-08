@@ -31,7 +31,7 @@ until the project is considered stable.
 | Workflow | Runs on | Does |
 |----------|---------|------|
 | `ci.yml` | push / PR to `main`, `dev` | tests, audit, ShellCheck, Docker smoke test |
-| `build.yml` | PR; push to `main`; weekly; manual | multi-arch build; publishes only from `main` with `ENABLE_PUSH=true` |
+| `build.yml` | PR; push to `main`; weekly; manual | multi-arch build; publishes only from `main` with `ENABLE_PUSH=true`, to Docker Hub and GHCR |
 | `docker-scout.yml` | PR to `main` | Scout comparison and policies |
 | `dependabot-reviewer.yml` | Dependabot PRs to `dev` | reviews them; merging is manual |
 | `dev-to-main-pr.yml` | push to `dev` | opens the `dev` to `main` PR if none is open |
