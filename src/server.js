@@ -30,12 +30,22 @@ if (WEBUI_PASSWORD === 'changeme') {
     console.warn("WARNING: WEBUI_PASSWORD is set to default 'changeme'. Please set a secure password via environment variable.");
 }
 
-// Constant-time password comparison (hash first so lengths are always equal)
+// Constant-time password comparison. Both values are copied into zero-filled buffers of one size,
+// because timingSafeEqual needs equal lengths and returning early would reveal the password's length.
+// Nothing is hashed: the password is never stored, only compared.
+const expectedPassword = Buffer.from(WEBUI_PASSWORD);
+const COMPARE_BYTES = Math.max(1024, expectedPassword.length);
+const padded = (value) => {
+    const buffer = Buffer.alloc(COMPARE_BYTES);
+    value.copy(buffer); // anything beyond the buffer is cut off; the length check rejects it
+    return buffer;
+};
+const paddedPassword = padded(expectedPassword);
 const passwordMatches = (candidate) => {
     if (typeof candidate !== 'string') return false;
-    const a = crypto.createHash('sha256').update(candidate).digest();
-    const b = crypto.createHash('sha256').update(WEBUI_PASSWORD).digest();
-    return crypto.timingSafeEqual(a, b);
+    const given = Buffer.from(candidate);
+    const sameBytes = crypto.timingSafeEqual(padded(given), paddedPassword);
+    return sameBytes && given.length === expectedPassword.length;
 };
 
 // Minimal in-memory brute-force protection for the login endpoint
@@ -73,6 +83,18 @@ app.use(rateLimit({
     // A reverse proxy adds these headers and "trust proxy" is deliberately off: no warning needed
     validate: { xForwardedForHeader: false, forwardedHeader: false }
 }));
+
+// CSRF protection, on top of the SameSite=Strict cookie and the JSON-only API: a request that
+// changes something must carry a custom header. A page from another origin cannot add it without
+// a CORS permission, which this app never grants.
+const CSRF_HEADER = 'x-requested-with';
+const CSRF_VALUE = 'mail-relay-knife';
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+app.use((req, res, next) => {
+    if (SAFE_METHODS.has(req.method) || req.get(CSRF_HEADER) === CSRF_VALUE) return next();
+    const message = 'Missing request header. Reload the page and try again.';
+    res.status(403).json({ status: 'error', error: message, message });
+});
 
 app.use(express.json());
 app.use(cookieParser());

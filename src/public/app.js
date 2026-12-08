@@ -1,3 +1,7 @@
+// The server refuses a request that changes something without this header (CSRF protection)
+const CHANGE_HEADERS = { 'X-Requested-With': 'mail-relay-knife' };
+const JSON_HEADERS = { ...CHANGE_HEADERS, 'Content-Type': 'application/json' };
+
 document.addEventListener('DOMContentLoaded', loadConfig);
 
 document.getElementById('upstreamAuth').addEventListener('change', function() {
@@ -37,7 +41,7 @@ async function inspectUpstreamCa() {
     if (!ca) { info.textContent = ''; return; }
     try {
         const res = await fetch('/api/upstream-ca/inspect', {
-            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ca })
+            method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ ca })
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.message || 'invalid');
@@ -89,7 +93,7 @@ document.addEventListener('DOMContentLoaded', loadVersion);
 
 async function logout() {
     try {
-        await fetch('/api/logout', { method: 'POST' });
+        await fetch('/api/logout', { method: 'POST', headers: CHANGE_HEADERS });
         window.location.href = '/login.html';
     } catch (err) {
         console.error('Logout failed', err);
@@ -424,7 +428,7 @@ async function saveConfig() {
     try {
         const res = await fetch('/api/config', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: JSON_HEADERS,
             body: JSON.stringify(config)
         });
         
@@ -467,7 +471,7 @@ async function generateSelfSigned() {
     try {
         const res = await fetch('/api/ssl/generate', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: JSON_HEADERS,
             body: JSON.stringify({
                 commonName,
                 altNames: document.getElementById('genSan').value,
@@ -515,7 +519,7 @@ async function inspectCert(prefill) {
     try {
         const res = await fetch('/api/ssl/inspect', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: JSON_HEADERS,
             body: JSON.stringify({ cert: pem })
         });
         if (!res.ok) throw new Error('invalid');
