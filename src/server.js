@@ -11,6 +11,7 @@ const { generateSelfSigned, inspectCertificate, parseCaBundle } = require('./sel
 const { certificateBlocks } = require('./public/copy-tools');
 
 const app = express();
+app.disable('x-powered-by'); // do not advertise the framework
 const PORT = process.env.PORT || 8080;
 const WEBUI_PASSWORD = envOrFile('WEBUI_PASSWORD') || 'changeme';
 // Set COOKIE_SECURE=true when the Web UI is served over HTTPS (e.g. behind a reverse proxy)
@@ -69,7 +70,7 @@ const requireAuth = (req, res, next) => {
     try {
         jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
         next();
-    } catch (e) {
+    } catch {
         res.clearCookie('auth_token');
         res.status(401).json({ error: 'Invalid token' });
     }
@@ -112,7 +113,7 @@ app.get('/', (req, res) => {
     try {
         jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
         res.sendFile(path.join(__dirname, 'protected', 'index.html'));
-    } catch (e) {
+    } catch {
         res.clearCookie('auth_token');
         res.redirect('/login.html');
     }
@@ -168,7 +169,7 @@ app.post('/api/ssl/generate', requireAuth, (req, res) => {
 // API: Describe a PEM certificate (Protected): common name, SANs, expiry. Read-only.
 app.post('/api/ssl/inspect', requireAuth, (req, res) => {
     try {
-        res.json({ status: 'ok', ...inspectCertificate(String((req.body || {}).cert || '')) });
+        res.json({ status: 'ok', ...inspectCertificate(String(req.body?.cert || '')) });
     } catch (err) {
         res.status(400).json({ status: 'error', message: 'Not a valid PEM certificate' });
     }
@@ -177,7 +178,7 @@ app.post('/api/ssl/inspect', requireAuth, (req, res) => {
 // API: Describe a PEM bundle of upstream CA certificates (Protected). Read-only.
 app.post('/api/upstream-ca/inspect', requireAuth, (req, res) => {
     try {
-        res.json({ status: 'ok', certs: parseCaBundle(String((req.body || {}).ca || '')) });
+        res.json({ status: 'ok', certs: parseCaBundle(String(req.body?.ca || '')) });
     } catch (err) {
         res.status(400).json({ status: 'error', message: err.message });
     }
@@ -189,14 +190,14 @@ app.get('/api/ssl/status', requireAuth, (req, res) => {
     try {
         const cfg = PostfixManager.getConfig();
         let source = 'custom';
-        let pem = cfg.ssl && cfg.ssl.cert;
+        let pem = cfg.ssl?.cert;
         if (!pem) {
             source = 'default';
             pem = fs.readFileSync(path.join(process.env.POSTFIX_DIR || '/etc/postfix', 'certs', 'cert.pem'), 'utf8');
         }
         // Public certificate only (for the copy button): a key pasted into the same field is dropped
         res.json({ status: 'ok', source, ...inspectCertificate(pem), pem: certificateBlocks(pem) });
-    } catch (err) {
+    } catch {
         res.json({ status: 'unknown' }); // e.g. default cert not generated yet / unreadable
     }
 });

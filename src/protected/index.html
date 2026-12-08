@@ -29,7 +29,7 @@
         #certBanner.warn { background: #fff3cd; color: #856404; border-color: #ffeeba; }
         #certBanner.danger { background: #f8d7da; color: #721c24; border-color: #f5c6cb; }
         #certBanner a { color: inherit; font-weight: 600; }
-        html { scroll-behavior: smooth; }
+        @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
         #sslSection { scroll-margin-top: 12px; }
         button.small { padding: 6px 10px; font-size: 13px; background: #6c757d; white-space: nowrap; }
         button.small:hover { background: #565e64; }
@@ -38,7 +38,7 @@
         button.small.danger { background: #dc3545; }
         button.small.danger:hover { background: #b02a37; }
         .user-note { flex-basis: 100%; margin-top: -4px; }
-        #devBadge { display: none; font-size: 0.4em; vertical-align: middle; background: #fd7e14; color: white; padding: 3px 8px; border-radius: 10px; letter-spacing: 1px; }
+        #devBadge { display: none; font-size: 0.4em; vertical-align: middle; background: #b45309; color: white; padding: 3px 8px; border-radius: 10px; letter-spacing: 1px; }
         #appFooter { text-align: center; color: #888; font-size: 0.85em; margin: 30px 0 80px; }
         /* Sits in the margin right next to the 800px content column; screen edge on narrow windows */
         #scrollNav { position: fixed; left: calc(50% + 440px); bottom: 20px; display: flex; flex-direction: column; gap: 8px; z-index: 50; }
@@ -108,8 +108,8 @@
                 <button type="button" class="small load-file" data-target="upstreamCa" data-kind="cert">Load from file</button>
                 <input type="file" accept=".pem,.crt,.cer,.key" aria-label="Upstream CA file" hidden>
                 <button type="button" class="small danger" id="caRemoveBtn" style="display: none;">Remove CA</button>
-                <span class="help-text file-msg" role="status"></span>
-                <span class="help-text" id="caRemoveNote" role="status"></span>
+                <output class="help-text file-msg"></output>
+                <output class="help-text" id="caRemoveNote"></output>
             </div>
             <div class="help-text">For an internal or self-signed upstream: paste the CA that signed its certificate (or the server certificate itself). It is trusted <em>in addition to</em> the public CAs. Public certificates only: never paste a private key.</div>
         </div>
@@ -248,11 +248,11 @@
         <p class="help-text">Paste your custom Certificate and Private Key (PEM format) here to use for internal TLS connections. <br>If left empty, self-signed certificates will be generated automatically.</p>
         
         <div class="form-group">
-            <label>Generate a self-signed certificate</label>
+            <label for="genCn">Generate a self-signed certificate</label>
             <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
-                <input type="text" id="genCn" placeholder="Common name (e.g. mail.example.com)" style="flex: 2; min-width: 200px;">
-                <input type="text" id="genSan" placeholder="Extra names/IPs, comma separated (optional)" style="flex: 2; min-width: 200px;">
-                <input type="number" id="genDays" value="365" min="1" max="3650" title="Validity (days)" style="width: 90px;">
+                <input type="text" id="genCn" aria-label="Common name" placeholder="Common name (e.g. mail.example.com)" style="flex: 2; min-width: 200px;">
+                <input type="text" id="genSan" aria-label="Extra names or IP addresses" placeholder="Extra names/IPs, comma separated (optional)" style="flex: 2; min-width: 200px;">
+                <input type="number" id="genDays" aria-label="Validity in days" value="365" min="1" max="3650" title="Validity (days)" style="width: 90px;">
                 <button type="button" onclick="generateSelfSigned()" id="genBtn">Generate</button>
             </div>
             <p class="help-text">Fills the fields below with a new RSA-2048 certificate and key. Nothing is applied until you click <b>Save Configuration</b>. Clients will not trust a self-signed certificate by default.</p>
@@ -268,7 +268,7 @@
                     <button type="button" class="small" id="certCopyBtn">Copy certificate</button>
                     <span class="help-text" id="certCopyNote" style="margin: 0;"></span>
                 </div>
-                <span class="help-text file-msg" role="status"></span>
+                <output class="help-text file-msg"></output>
             </div>
             <textarea id="certCopyFallback" rows="5" readonly aria-label="Certificate to copy" style="display: none; width: 100%; margin-top: 6px; font-family: monospace; font-size: 12px;"></textarea>
         </div>
@@ -278,11 +278,11 @@
             <div class="file-row">
                 <button type="button" class="small load-file" data-target="sslKey" data-kind="key">Load from file</button>
                 <input type="file" accept=".pem,.crt,.cer,.key" aria-label="Private key file" hidden>
-                <span class="help-text file-msg" role="status"></span>
+                <output class="help-text file-msg"></output>
             </div>
             <div id="certRemoveRow" class="file-row" style="margin-top: 15px; display: none;">
                 <button type="button" class="small danger" id="certRemoveBtn">Remove certificate and key</button>
-                <span class="help-text" id="certRemoveNote" role="status"></span>
+                <output class="help-text" id="certRemoveNote"></output>
             </div>
         </div>
     </div>

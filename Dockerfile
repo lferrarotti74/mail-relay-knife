@@ -22,19 +22,18 @@ LABEL org.opencontainers.image.title="mail-relay-knife" \
 RUN echo "CACHEBUST=${CACHEBUST}" >/dev/null && \
     apk -U upgrade --no-cache && \
     apk add --no-cache \
+    bash \
+    ca-certificates \
+    cyrus-sasl \
+    cyrus-sasl-crammd5 \
+    cyrus-sasl-login \
+    libcap \
     nodejs \
     npm \
-    postfix \
-    supervisor \
-    rsyslog \
-    cyrus-sasl \
-    cyrus-sasl-login \
-    cyrus-sasl-crammd5 \
-    ca-certificates \
     openssl \
-    bash \
-    py3-pip \
-    libcap && \
+    postfix \
+    rsyslog \
+    supervisor && \
     rm -rf /var/cache/apk/*
 
 # Create app directory
@@ -43,17 +42,12 @@ WORKDIR /app
 # Copy package files (lockfile included for reproducible installs)
 COPY src/package.json src/package-lock.json ./
 
-# Install production dependencies only
-RUN npm ci --omit=dev && \
+# Install production dependencies only (no install scripts: none of the dependencies needs one)
+RUN npm ci --omit=dev --ignore-scripts && \
     # Remove npm to eliminate bundled vulnerabilities (tar, glob, etc.)
     apk del npm && \
-    # Upgrade vulnerable python packages (wheel)
-    pip install --upgrade wheel --break-system-packages && \
-    # Clean up pip and wheel to remove vulnerabilities
-    apk del py3-pip && \
-    rm -rf /usr/lib/python*/site-packages/pip* \
-           /usr/lib/python*/site-packages/wheel* \
-           /usr/lib/python*/site-packages/setuptools/_vendor/wheel* \
+    # Remove the wheel copy vendored by setuptools (supervisor depends on setuptools)
+    rm -rf /usr/lib/python*/site-packages/setuptools/_vendor/wheel* \
            /var/cache/apk/*
 
 # Copy source code

@@ -27,11 +27,11 @@ docker run -d --name "$NAME" -e WEBUI_PASSWORD=smoke-test-password -e MAILNAME=s
 echo "==> Waiting for healthy (max 90s)"
 for _ in $(seq 1 45); do
     state=$(docker inspect -f '{{.State.Health.Status}}' "$NAME")
-    [ "$state" = "healthy" ] && break
-    [ "$(docker inspect -f '{{.State.Running}}' "$NAME")" = "true" ] || fail "container exited"
+    [[ "$state" = "healthy" ]] && break
+    [[ "$(docker inspect -f '{{.State.Running}}' "$NAME")" = "true" ]] || fail "container exited"
     sleep 2
 done
-[ "$state" = "healthy" ] || fail "not healthy (state: $state)"
+[[ "$state" = "healthy" ]] || fail "not healthy (state: $state)"
 
 echo "==> Checking startup logs for errors"
 if docker logs "$NAME" 2>&1 | grep -iE "failed|error" | grep -v "No such file or directory.*aliases" ; then
@@ -40,11 +40,11 @@ fi
 
 echo "==> Startup configuration must be applied, not rolled back to Postfix defaults"
 host=$(docker exec "$NAME" postconf -h myhostname)
-[ "$host" = "smoke.test" ] || fail "myhostname is '$host' (expected smoke.test): startup config was not applied"
+[[ "$host" = "smoke.test" ]] || fail "myhostname is '$host' (expected smoke.test): startup config was not applied"
 if docker logs "$NAME" 2>&1 | grep -q "previous configuration restored"; then fail "startup configuration was rolled back"; fi
 
 echo "==> TLS hardening defaults: login only over TLS"
-[ "$(docker exec "$NAME" postconf -h smtpd_tls_auth_only)" = "yes" ] || fail "smtpd_tls_auth_only is not 'yes' by default"
+[[ "$(docker exec "$NAME" postconf -h smtpd_tls_auth_only)" = "yes" ]] || fail "smtpd_tls_auth_only is not 'yes' by default"
 
 echo "==> Compatibility level: no backwards-compatibility warnings, also after an apply"
 docker exec "$NAME" sh -c 'node /app/postfix-manager.js --apply && postfix status' 2>&1 | grep -q "backwards-compatible" && fail "compatibility warning after apply"
@@ -56,16 +56,16 @@ for n in DNS:smoke.test DNS:mail-relay; do echo "$san" | grep -q "$n" || fail "c
 
 echo "==> Version: image label and /app/VERSION match the VERSION file"
 want=$(tr -d '[:space:]' < VERSION)
-[ "$(docker exec "$NAME" cat /app/VERSION | tr -d '[:space:]')" = "$want" ] || fail "/app/VERSION differs from VERSION ($want)"
-[ "$(docker inspect -f '{{index .Config.Labels "org.opencontainers.image.version"}}' "$NAME")" = "$want" ] || fail "image version label differs from VERSION ($want)"
+[[ "$(docker exec "$NAME" cat /app/VERSION | tr -d '[:space:]')" = "$want" ]] || fail "/app/VERSION differs from VERSION ($want)"
+[[ "$(docker inspect -f '{{index .Config.Labels "org.opencontainers.image.version"}}' "$NAME")" = "$want" ]] || fail "image version label differs from VERSION ($want)"
 
 echo "==> Default limits: message size capped, per-client limits set"
-[ "$(docker exec "$NAME" postconf -h message_size_limit)" = "10485760" ] || fail "message_size_limit is not the 10 MB default"
-[ "$(docker exec "$NAME" postconf -h smtpd_client_connection_count_limit)" = "50" ] || fail "connection limit default missing"
+[[ "$(docker exec "$NAME" postconf -h message_size_limit)" = "10485760" ]] || fail "message_size_limit is not the 10 MB default"
+[[ "$(docker exec "$NAME" postconf -h smtpd_client_connection_count_limit)" = "50" ]] || fail "connection limit default missing"
 
 echo "==> Web UI auth: API must reject unauthenticated access"
 code=$(docker exec "$NAME" sh -c 'wget -q -O /dev/null http://127.0.0.1:8080/api/config 2>&1; echo $?' | tail -1)
-[ "$code" != "0" ] || fail "/api/config reachable without authentication"
+[[ "$code" != "0" ]] || fail "/api/config reachable without authentication"
 
 echo "==> Open-relay check: a client from another container must NOT be able to relay by default"
 ip=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$NAME")
@@ -73,15 +73,17 @@ reply=$(docker run --rm --entrypoint sh "$IMAGE" -c "(sleep 1; echo 'EHLO client
 echo "$reply" | grep -q "Relay access denied" || fail "external client was not denied relaying (open relay!): $reply"
 
 echo "==> Config watcher: a trigger must lead to status \"ok\""
-docker exec "$NAME" sh -c 'touch /tmp/config_changed'
+run=/run/mail-relay-knife
+docker exec -u nobody "$NAME" sh -c "touch $run/probe" 2>/dev/null && fail "the Web UI user can write to $run"
+docker exec -u nobody "$NAME" sh -c "touch $run/trigger/config_changed" || fail "the Web UI user cannot create the trigger file"
 applied=""
 for _ in $(seq 1 15); do
-    st=$(docker exec "$NAME" sh -c 'cat /tmp/config_status 2>/dev/null || true')
-    case "$st" in ok*) applied=1; break ;; error*) fail "watcher reported an error: $st" ;; esac
+    st=$(docker exec "$NAME" sh -c "cat $run/config_status 2>/dev/null || true")
+    case "$st" in ok*) applied=1; break ;; error*) fail "watcher reported an error: $st" ;; *) ;; esac
     sleep 1
 done
-[ -n "$applied" ] || fail "watcher did not report ok (status: ${st:-none})"
-[ "$(docker exec "$NAME" sh -c 'test -e /tmp/config_changed && echo left')" != "left" ] || fail "trigger file not consumed"
+[[ -n "$applied" ]] || fail "watcher did not report ok (status: ${st:-none})"
+[[ "$(docker exec "$NAME" sh -c "test -e $run/trigger/config_changed && echo left")" != "left" ]] || fail "trigger file not consumed"
 
 echo "==> Mail flow: deliver a local message and look for it in the container log"
 docker exec "$NAME" sh -c 'echo "smoke test" | sendmail -f smoke@smoke.test root@localhost'

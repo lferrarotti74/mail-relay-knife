@@ -65,8 +65,8 @@ Create a lightweight, self-contained Docker image (Alpine-based) that acts as a 
 - [x] VS Code Dev Container (`.devcontainer/`): full stack + `node --watch` live reload; verified (server restart + static reload + mail delivery).
 - [x] Self-signed certificate generator in the UI (`src/selfsigned.js`), cert/key pair validation on save, private key written with mode 600. Verified end-to-end (Postfix serves it on STARTTLS).
 - [x] Automated tests (`src/test/`, `npm test`, 87 tests; mutation-checked) and CI: `.github/workflows/ci.yml`  + `scripts/ci-local.sh` / `scripts/smoke-test.sh` (verified locally).
-- [x] Web UI: broad trusted-range warning (`public/networks.js`); save banner follows the real apply state (`config-watcher.sh` writes `/tmp/config_status`, `GET /api/config/status`). Watcher now removes the trigger before applying (no lost saves).
-- [x] Apply failures: watcher keeps the last apply output (`/tmp/config_apply.log`); `/api/config/status` returns `detail`; UI shows "Last error" + persistent "Last apply" line; banners scroll into view.
+- [x] Web UI: broad trusted-range warning (`public/networks.js`); save banner follows the real apply state (`config-watcher.sh` writes `/run/mail-relay-knife/config_status`, `GET /api/config/status`). Watcher now removes the trigger before applying (no lost saves).
+- [x] Apply failures: watcher keeps the last apply output (`/run/mail-relay-knife/config_apply.log`); `/api/config/status` returns `detail`; UI shows "Last error" + persistent "Last apply" line; banners scroll into view.
 - [x] All apply-time errors (file writes, SASL, certs, reload, postmap) set a non-zero exit code via `applyError()` so the watcher reports `error`.
 - [x] MIT `LICENSE` added.
 - [x] Secrets: `*_FILE` support (`src/env.js`); API never returns stored passwords / TLS key (`getPublicConfig` + `resolveSecrets`, "keep" flags); empty password for a user is rejected.
@@ -89,7 +89,7 @@ Create a lightweight, self-contained Docker image (Alpine-based) that acts as a 
 - [x] Docker Scout, Dependabot (+ reviewer, manual merge), weekly rebuild, dev->main PR.
 - [x] SonarQube Cloud analysis on pull requests and `main`.
 - [x] Image also published to GHCR (`ghcr.io/lferrarotti74/mail-relay-knife`).
-- [ ] Test coverage is not sent to SonarQube Cloud yet, so its coverage condition fails.
+- [x] SonarQube Cloud with coverage (`sonarqube.yml`, `scripts/coverage.sh`); intentional findings are listed in `sonar-project.properties`.
 - [ ] Open items: pin base image; see "Known Issues / TODO" below.
 - [x] Verification/Testing (In Docker).
     - [x] Verified Web UI config save (including users).
@@ -146,6 +146,6 @@ docker compose up -d
 - `rsyslog` is now redundant; consider removing it (and `rsyslog.conf`) from image and supervisor.
 - `config.json` still stores secrets unencrypted (they are no longer sent to the browser).
 - Base image is the floating `alpine:3`; pin to a minor/digest for reproducibility.
-- `config-watcher.sh` polls every 2 s via `/tmp/config_changed` (world-writable dir); consider a dedicated directory or inotify.
+- `config-watcher.sh` polls every 2 s; consider inotify.
 - `setcap` on `/usr/bin/node` grants low-port binding to any Node process in the image.
 - Tests cover config generation, validation, apply/rollback and the API, but not the browser JS (`public/app.js`; only `networks.js` is shared and tested). `applyPostfixConfig` with SASL users writes to the real `/etc/sasl2`, so it is only exercised in the Docker smoke test, not in unit tests.

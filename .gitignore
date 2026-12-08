@@ -51,3 +51,6 @@ tmp/
 
 # Local dev-container overrides
 .devcontainer/version.local
+
+# Test coverage reports
+coverage/

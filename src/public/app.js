@@ -51,7 +51,7 @@ async function inspectUpstreamCa() {
 }
 document.getElementById('upstreamCa').addEventListener('input', () => {
     document.getElementById('caRemoveNote').textContent = '';
-    inspectUpstreamCa();
+    void inspectUpstreamCa();
 });
 
 let savedCa = ''; // custom upstream CA as stored on the server
@@ -64,13 +64,13 @@ document.getElementById('caRemoveBtn').addEventListener('click', () => {
     document.getElementById('caRemoveNote').textContent = savedCa.trim()
         ? 'Removed from the form. Save to apply, or reload the page to undo.'
         : 'Field cleared.';
-    inspectUpstreamCa();
+    void inspectUpstreamCa();
 });
 
 // Whole number from an <input type=number>; NaN (empty/invalid) makes the server refuse the save.
 function intField(id) {
     const v = document.getElementById(id).value.trim();
-    return /^\d+$/.test(v) ? parseInt(v, 10) : NaN;
+    return /^\d+$/.test(v) ? Number.parseInt(v, 10) : NaN;
 }
 
 // Show the running version (footer) and a DEV badge for development builds.
@@ -83,7 +83,7 @@ async function loadVersion() {
         el.textContent = 'v' + v.version.replace(/^v/, '');
         if (v.commit) el.title = 'commit ' + v.commit;
         if (v.dev) document.getElementById('devBadge').style.display = 'inline-block';
-    } catch (err) { /* the footer is cosmetic */ }
+    } catch { /* the footer is cosmetic */ }
 }
 document.addEventListener('DOMContentLoaded', loadVersion);
 
@@ -123,7 +123,7 @@ async function loadConfig() {
         document.getElementById('upstreamVerify').checked = config.upstream.verifyCert !== false;
         savedCa = config.upstream.caCert || '';
         document.getElementById('upstreamCa').value = savedCa;
-        inspectUpstreamCa();
+        void inspectUpstreamCa();
         updateVerifyVisibility();
         document.getElementById('tlsAuthOnly').checked = config.listeners.tlsAuthOnly !== false;
         document.getElementById('upstreamAuth').checked = config.upstream.auth;
@@ -143,7 +143,7 @@ async function loadConfig() {
         // Relay
         document.getElementById('relayNetworks').value = config.relay.networks;
         updateNetworksWarning();
-        loadApplyInfo();
+        void loadApplyInfo();
         document.getElementById('relayDomains').value = config.relay.domains;
         const lim = config.limits || {}, snd = config.sender || {};
         document.getElementById('limMessageSizeMB').value = lim.messageSizeMB;
@@ -161,8 +161,8 @@ async function loadConfig() {
         savedCert = config.ssl?.cert || '';
         updateCertCopy();
         setSecretField(document.getElementById('sslKey'), !!config.ssl?.keySet);
-        inspectCert(true);
-        updateCertBanner();
+        void inspectCert(true);
+        void updateCertBanner();
 
         // Users
         const usersList = document.getElementById('usersList');
@@ -277,7 +277,7 @@ function removeCertificate() {
     document.getElementById('certRemoveNote').textContent = savedCert.trim()
         ? 'Removed from the form. Save to go back to the default certificate, or reload the page to undo.'
         : 'Fields cleared.';
-    inspectCert(false);
+    void inspectCert(false);
     updateCertCopy();
 }
 
@@ -380,7 +380,7 @@ async function saveConfig() {
         },
         upstream: {
             host: document.getElementById('upstreamHost').value,
-            port: parseInt(document.getElementById('upstreamPort').value, 10),
+            port: Number.parseInt(document.getElementById('upstreamPort').value, 10),
             security: document.getElementById('upstreamSecurity').value,
             verifyCert: document.getElementById('upstreamVerify').checked,
             caCert: document.getElementById('upstreamCa').value.trim(),
@@ -439,7 +439,7 @@ async function saveConfig() {
             document.querySelectorAll('.file-msg').forEach(m => { m.textContent = ''; });
             updateCertCopy();
             showStatus(status, 'success', 'Configuration saved. Applying to Postfix...');
-            updateCertBanner();
+            void updateCertBanner();
             await waitForApply(data.savedAt, status);
         } else {
             showStatus(status, 'error', `Error: ${data.message || 'Unknown error'}`);
@@ -471,14 +471,14 @@ async function generateSelfSigned() {
             body: JSON.stringify({
                 commonName,
                 altNames: document.getElementById('genSan').value,
-                days: parseInt(document.getElementById('genDays').value, 10)
+                days: Number.parseInt(document.getElementById('genDays').value, 10)
             })
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.message || 'Generation failed');
         certEl.value = data.cert;
         keyEl.value = data.key;
-        inspectCert(false);
+        void inspectCert(false);
         updateCertCopy();
         out.textContent = `Generated (valid until ${data.notAfter}, SHA-256 ${data.fingerprint}). Click "Save Configuration" to apply.`;
     } catch (err) {
@@ -486,6 +486,23 @@ async function generateSelfSigned() {
     } finally {
         btn.disabled = false;
     }
+}
+
+// One line about a certificate: common name, extra names, expiry, issuer.
+function describeCertificate(c, extra) {
+    const expired = c.daysLeft < 0;
+    const date = new Date(c.notAfter).toISOString().slice(0, 10);
+    const names = extra.length ? ` · Extra: ${extra.join(', ')}` : '';
+    const expiry = expired ? `EXPIRED ${date}` : `expires ${date} (${c.daysLeft} days)`;
+    const issuer = c.selfSigned ? 'self-signed' : `issuer: ${c.issuer}`;
+    return ` — CN: ${c.commonName || '(none)'}${names} · ${expiry} · ${issuer}`;
+}
+
+function prefillGenerator(commonName, extra) {
+    const cn = document.getElementById('genCn');
+    const san = document.getElementById('genSan');
+    if (!cn.value && commonName) cn.value = commonName;
+    if (!san.value && extra.length) san.value = extra.join(', ');
 }
 
 // Show Common Name / extra names / expiry next to the "Certificate (PEM)" label.
@@ -504,20 +521,10 @@ async function inspectCert(prefill) {
         if (!res.ok) throw new Error('invalid');
         const c = await res.json();
         const extra = c.altNames.filter(n => n !== c.commonName);
-        const expired = c.daysLeft < 0;
-        info.textContent = ` — CN: ${c.commonName || '(none)'}` +
-            (extra.length ? ` · Extra: ${extra.join(', ')}` : '') +
-            ` · ${expired ? 'EXPIRED' : 'expires'} ${new Date(c.notAfter).toISOString().slice(0, 10)}` +
-            (expired ? '' : ` (${c.daysLeft} days)`) +
-            (c.selfSigned ? ' · self-signed' : ` · issuer: ${c.issuer}`);
-        info.style.color = (expired || c.daysLeft < 30) ? '#dc3545' : '#555';
-        if (prefill && c.selfSigned) {
-            const cn = document.getElementById('genCn');
-            const san = document.getElementById('genSan');
-            if (!cn.value && c.commonName) cn.value = c.commonName;
-            if (!san.value && extra.length) san.value = extra.join(', ');
-        }
-    } catch (e) {
+        info.textContent = describeCertificate(c, extra);
+        info.style.color = c.daysLeft < 30 ? '#dc3545' : '#555';
+        if (prefill && c.selfSigned) prefillGenerator(c.commonName, extra);
+    } catch { // not parsable, or the server could not be reached
         info.textContent = ' — not a valid certificate';
         info.style.color = '#dc3545';
     }
@@ -556,12 +563,36 @@ async function updateCertBanner() {
         banner.appendChild(link);
         banner.append(' to generate or paste a new certificate, then save.');
         banner.style.display = 'block';
-    } catch (e) { /* banner is best-effort */ }
+    } catch { /* banner is best-effort */ }
 }
 
 // After a save, poll the watcher status until the configuration is really applied
 // (instead of showing "reloading..." forever), then hide the banner after a few seconds.
 let statusHideTimer;
+
+const isFinished = (s, savedSec) => !s.pending && (s.state === 'ok' || s.state === 'error') && s.at >= savedSec;
+
+function showApplyResult(s, status) {
+    renderApplyInfo(s);
+    if (s.state === 'ok') {
+        showStatus(status, 'success', '\u2705 Configuration applied successfully.');
+        statusHideTimer = setTimeout(() => { status.style.display = 'none'; }, 6000);
+    } else {
+        showStatus(status, 'error', 'Configuration was saved but applying it FAILED.' +
+            (s.detail ? `\nLast error:\n${s.detail}` : '') + '\nSee the container logs (docker logs) for details.');
+    }
+}
+
+// Current watcher status, or null if the server no longer answers
+async function fetchApplyStatus() {
+    try {
+        const res = await fetch('/api/config/status');
+        return res.ok ? await res.json() : null;
+    } catch {
+        return null;
+    }
+}
+
 async function waitForApply(savedAt, status) {
     clearTimeout(statusHideTimer);
     const savedSec = Math.floor((savedAt || Date.now()) / 1000);
@@ -569,23 +600,13 @@ async function waitForApply(savedAt, status) {
     let lastState = 'unknown';
     while (Date.now() < deadline) {
         await new Promise(r => setTimeout(r, 1000));
-        try {
-            const res = await fetch('/api/config/status');
-            if (!res.ok) break;
-            const s = await res.json();
-            lastState = s.state;
-            if (!s.pending && (s.state === 'ok' || s.state === 'error') && s.at >= savedSec) {
-                renderApplyInfo(s);
-                if (s.state === 'ok') {
-                    showStatus(status, 'success', '\u2705 Configuration applied successfully.');
-                    statusHideTimer = setTimeout(() => { status.style.display = 'none'; }, 6000);
-                } else {
-                    showStatus(status, 'error', 'Configuration was saved but applying it FAILED.' +
-                        (s.detail ? `\nLast error:\n${s.detail}` : '') + '\nSee the container logs (docker logs) for details.');
-                }
-                return;
-            }
-        } catch (e) { break; }
+        const s = await fetchApplyStatus();
+        if (!s) break;
+        lastState = s.state;
+        if (isFinished(s, savedSec)) {
+            showApplyResult(s, status);
+            return;
+        }
     }
     showStatus(status, 'error', lastState === 'unknown'
         ? 'Configuration saved, but the config watcher never reported a status. It is probably running an outdated script: restart the container (dev container: stop and re-run .devcontainer/start.sh). Check the container logs.'
@@ -636,7 +657,7 @@ async function loadApplyInfo() {
     try {
         const res = await fetch('/api/config/status');
         if (res.ok) renderApplyInfo(await res.json());
-    } catch (e) { /* informational only */ }
+    } catch { /* informational only */ }
 }
 
 // Stored secrets are write-only: the server never sends them back. A field marked "keep"

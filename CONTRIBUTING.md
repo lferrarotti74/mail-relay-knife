@@ -66,7 +66,7 @@ effect. Bump the real version only with `scripts/bump-version.sh X.Y.Z`.
   (see [README.md](README.md#configuration-methods)). If a changed `.env`/`containerEnv` value "has no
   effect", a saved `config.json` is overriding it.
 - **Logs** of all processes appear in the terminal running `start.sh`; apply results in the UI show the
-  real status ("Last apply" / "Last error"); `/tmp/config_apply.log` holds the last apply output.
+  real status ("Last apply" / "Last error"); `/run/mail-relay-knife/config_apply.log` holds the last apply output.
 - The container runs as `root` (Postfix needs it), so files it creates in the repo (e.g.
   `src/node_modules`) are **root-owned on the host**. They are git-ignored. To clean up:
   `sudo rm -rf src/node_modules` on the host.
