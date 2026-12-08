@@ -86,7 +86,8 @@ Create a lightweight, self-contained Docker image (Alpine-based) that acts as a 
 - [x] SASL login only over TLS by default (`listeners.tlsAuthOnly` / `SMTPD_TLS_AUTH_ONLY`, `smtpd_tls_auth_only`).
 - [x] `CONTRIBUTING.md` (Dev Container workflow, tests, conventions).
 - [x] Publishing workflows (shared templates pinned by SHA), `DOCKERHUB.md`, `CHANGELOG.md`; see `RELEASING.md`.
-- [ ] Later: Docker Scout, Dependabot (+ reviewer), scheduled rebuilds, SonarQube, GHCR.
+- [x] Docker Scout, Dependabot (+ reviewer, manual merge), weekly rebuild, dev->main PR.
+- [ ] Not planned for now: SonarQube, GHCR.
 - [ ] Open items: pin base image; see "Known Issues / TODO" below.
 - [x] Verification/Testing (In Docker).
     - [x] Verified Web UI config save (including users).

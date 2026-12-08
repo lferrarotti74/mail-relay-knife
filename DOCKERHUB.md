@@ -49,7 +49,8 @@ By default only localhost may relay without authentication. Create SASL users fo
 
 ## Tags and platforms
 
-`latest` and the version number (for example `0.6.0`); `linux/amd64` and `linux/arm64`.
+`latest` and the version number (for example `0.6.1`); `linux/amd64` and `linux/arm64`.
+Images are rebuilt weekly to pick up Alpine security fixes.
 
 ## Documentation
 

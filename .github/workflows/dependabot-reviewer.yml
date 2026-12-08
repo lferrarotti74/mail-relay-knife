@@ -1,0 +1,18 @@
+name: Dependabot Reviewer
+
+on:
+  pull_request_target:
+    branches: [dev]
+
+permissions:
+  pull-requests: write
+  contents: write
+
+jobs:
+  dependabot-review:
+    uses: lferrarotti74/github-workflows-templates/.github/workflows/dependabot-reviewer.yml@add5ae01b3210099a0330f3823b176124c843881
+    with:
+      # Off on purpose: dev has no required checks, so auto-merge would merge at once, before CI finishes
+      auto_merge: false
+    secrets:
+      REPO_TOKEN: ${{ secrets.REPO_TOKEN }}
