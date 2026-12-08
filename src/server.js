@@ -207,7 +207,9 @@ app.use((err, req, res, next) => {
     if (res.headersSent) return next(err);
     const status = err.status >= 400 && err.status < 500 ? err.status : 500;
     if (status === 500) console.error(err);
-    const message = status === 413 ? 'Request too large' : status === 500 ? 'Internal server error' : 'Invalid request';
+    let message = 'Invalid request';
+    if (status === 413) message = 'Request too large';
+    if (status === 500) message = 'Internal server error';
     res.status(status).json({ status: 'error', error: message, message });
 });
 
