@@ -287,6 +287,40 @@ test('only the exact password is accepted', async () => {
 });
 
 // Keep last: exhausts the per-IP lockout for 127.0.0.1
+test('the main page needs a valid session, and logout ends it', async () => {
+    const { cookie } = await login();
+    const page = await call('GET', '/', undefined, cookie);
+    assert.equal(page.status, 200);
+    assert.match(await page.text(), /<html/i);
+
+    const bad = await call('GET', '/', undefined, 'auth_token=garbage');
+    assert.equal(bad.status, 302);
+    assert.match(bad.headers.get('set-cookie'), /auth_token=;/);
+
+    const out = await call('POST', '/api/logout', {}, cookie);
+    assert.equal(out.status, 200);
+    assert.match(out.headers.get('set-cookie'), /auth_token=;/);
+});
+
+test('upstream CA inspection describes a bundle and rejects bad input', async () => {
+    const { cookie } = await login();
+    const ca = generateSelfSigned({ commonName: 'ca.test', days: 5 }).cert;
+    const good = await (await call('POST', '/api/upstream-ca/inspect', { ca }, cookie)).json();
+    assert.equal(good.status, 'ok');
+    assert.equal(good.certs.length, 1);
+    assert.equal((await call('POST', '/api/upstream-ca/inspect', { ca: 'nonsense' }, cookie)).status, 400);
+});
+
+test('a configuration that cannot be written answers 500', async () => {
+    const { cookie } = await login();
+    const cfg = await (await call('GET', '/api/config', undefined, cookie)).json();
+    fs.rmSync(process.env.CONFIG_FILE, { force: true });
+    fs.mkdirSync(process.env.CONFIG_FILE, { recursive: true });
+    try {
+        assert.equal((await call('POST', '/api/config', cfg, cookie)).status, 500);
+    } finally { fs.rmSync(process.env.CONFIG_FILE, { recursive: true, force: true }); }
+});
+
 test('login lockout after repeated failures (even with the right password afterwards)', async () => {
     let last;
     for (let i = 0; i < 12; i++) last = (await login('bad')).res.status;

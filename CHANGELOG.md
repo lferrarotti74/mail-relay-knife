@@ -2,6 +2,11 @@
 
 Versions before 0.6.0 were developed and used locally; they have no published image or tag.
 
+## 0.6.9
+
+- More tests (SASL users, upstream password, certificates, Web UI start-up and routes). The SASL
+  folder can be overridden with `SASL_DIR` for tests; the default stays `/etc/sasl2`.
+
 ## 0.6.8
 
 - Repository only: removed the automated review settings. No change to the application.
