@@ -15,6 +15,10 @@ const TRIGGER_FILE = process.env.TRIGGER_FILE || `${RUN_DIR}/trigger/config_chan
 const STATUS_FILE = process.env.STATUS_FILE || `${RUN_DIR}/config_status`;
 const APPLY_LOG_FILE = process.env.APPLY_LOG_FILE || `${RUN_DIR}/config_apply.log`;
 const POSTFIX_DIR = process.env.POSTFIX_DIR || '/etc/postfix';
+// Cyrus SASL settings and user database (overridable for tests)
+const SASL_DIR = process.env.SASL_DIR || '/etc/sasl2';
+const SASL_DB = path.join(SASL_DIR, 'sasldb2');
+const LEGACY_SASL_DB = path.join(path.dirname(SASL_DIR), 'sasldb2'); // /etc/sasldb2
 
 // Used when no trusted network is configured: only the container itself may relay without auth.
 const LOCALHOST_NETWORKS = '127.0.0.0/8 [::1]/128';
@@ -340,11 +344,10 @@ function removeStaleDatabase(dbPath) {
 
 function resetSaslDatabase() {
     try {
-        // Ensure /etc/sasl2 exists
-        if (!fs.existsSync('/etc/sasl2')) fs.mkdirSync('/etc/sasl2', { recursive: true });
-        fs.writeFileSync('/etc/sasl2/smtpd.conf', 'pwcheck_method: auxprop\nauxprop_plugin: sasldb\nmech_list: PLAIN LOGIN\n');
+        if (!fs.existsSync(SASL_DIR)) fs.mkdirSync(SASL_DIR, { recursive: true });
+        fs.writeFileSync(path.join(SASL_DIR, 'smtpd.conf'), 'pwcheck_method: auxprop\nauxprop_plugin: sasldb\nmech_list: PLAIN LOGIN\n');
         // Clean up existing sasldb2 to ensure only configured users exist
-        ['/etc/sasl2/sasldb2', '/etc/sasldb2'].forEach(removeStaleDatabase);
+        [SASL_DB, LEGACY_SASL_DB].forEach(removeStaleDatabase);
         // Small delay to ensure FS sync
         try { execSync('sleep 1'); } catch { /* only a settle delay */ }
     } catch (err) {
@@ -370,7 +373,7 @@ function addSaslUser(user, realm) {
 // Running as root (via watcher), so we can set correct permissions.
 // On Alpine/Cyrus-SASL, sasldb2 is often created in /etc/sasl2/sasldb2
 function protectSaslDatabase() {
-    const saslDbPath = fs.existsSync('/etc/sasl2/sasldb2') ? '/etc/sasl2/sasldb2' : '/etc/sasldb2';
+    const saslDbPath = fs.existsSync(SASL_DB) ? SASL_DB : LEGACY_SASL_DB;
     try {
         fs.chmodSync(saslDbPath, 0o640);
         const chown = spawnSync('chown', ['postfix:postfix', saslDbPath], { encoding: 'utf8' });
@@ -597,9 +600,9 @@ class PostfixManager {
             path.join(POSTFIX_DIR, SENDER_DOMAINS_MAP),
             path.join(POSTFIX_DIR, 'certs', 'custom_cert.pem'),
             path.join(POSTFIX_DIR, 'certs', 'custom_key.pem'),
-            '/etc/sasl2/smtpd.conf',
-            '/etc/sasl2/sasldb2',
-            '/etc/sasldb2'
+            path.join(SASL_DIR, 'smtpd.conf'),
+            SASL_DB,
+            LEGACY_SASL_DB
         ];
     }
 
