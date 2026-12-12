@@ -4,8 +4,8 @@ Versions before 0.6.0 were developed and used locally; they have no published im
 
 ## 0.6.8
 
-- Repository only: CodeRabbit reviews pull requests but its code-writing finishing touches are
-  turned off. No change to the application.
+- Repository only: removed the CodeRabbit configuration added in 0.6.7. No change to the
+  application.
 
 ## 0.6.7
 
