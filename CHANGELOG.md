@@ -2,9 +2,13 @@
 
 Versions before 0.6.0 were developed and used locally; they have no published image or tag.
 
+## 0.6.8
+
+- Repository only: removed the automated review settings. No change to the application.
+
 ## 0.6.7
 
-- Repository only: CodeRabbit configuration and `CLAUDE.md`. No change to the application.
+- Repository only: added `CLAUDE.md` and review settings. No change to the application.
 
 ## 0.6.6
 
