@@ -2,6 +2,10 @@
 
 Versions before 0.6.0 were developed and used locally; they have no published image or tag.
 
+## 0.6.7
+
+- Repository only: CodeRabbit configuration and `CLAUDE.md`. No change to the application.
+
 ## 0.6.6
 
 - Hardening (CSRF): requests that change something must send the header
