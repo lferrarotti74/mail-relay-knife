@@ -1,0 +1,62 @@
+# AI review of pull requests with PR-Agent, through OpenRouter free models.
+# - Reviews a PR when it is opened, reopened or marked ready. Not on every push ("synchronize"
+#   is left out on purpose): see the limits below.
+# - The repository owner can comment `/review` (or another PR-Agent command) on a PR to run it again.
+# - Never checks out PR code and never uses pull_request_target: PR-Agent reads the PR through
+#   the GitHub API. PRs from forks and from bots (Dependabot) are skipped.
+# - OpenRouter free models: 20 requests/minute and 50 requests/day (1000/day after a one-time
+#   $10 credit on the account). One review is at least one request, more if a call is retried
+#   or falls back to the second model.
+# - Free models may log prompts and outputs. Acceptable for a public repository only.
+# - .pr_agent.toml (model, instructions, ignore list) and issue_comment workflows are read from the
+#   default branch, so they only take effect once merged to main.
+# - The image is pinned to a release and its digest, like the other actions here. Dependabot does
+#   not update it (docker:// references are not scanned, and updates for actions are off in
+#   dependabot.yml). To update: pick a release of The-PR-Agent/pr-agent, then take the digest of
+#   the matching "<version>-github_action" tag on Docker Hub (pragent/pr-agent).
+# Needs the repository secret OPENROUTER_API_KEY.
+name: PR-Agent
+
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review]
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+jobs:
+  pr_agent:
+    name: PR-Agent review
+    # Pull requests: same-repository branches only. Comments: only the owner, only on a PR, and only
+    # when the comment starts with "/" (a command), so ordinary comments do not start or cancel a run.
+    if: >-
+      github.event.sender.type != 'Bot' && (
+        (github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository) ||
+        (github.event_name == 'issue_comment' &&
+          github.event.issue.pull_request &&
+          github.event.comment.author_association == 'OWNER' &&
+          startsWith(github.event.comment.body, '/'))
+      )
+    runs-on: ubuntu-latest
+    # On the job, not the workflow: a workflow-level group is joined before the `if` above is
+    # checked, so any comment on the PR would cancel a running review
+    concurrency:
+      group: pr-agent-${{ github.event.pull_request.number || github.event.issue.number }}
+      cancel-in-progress: true
+    steps:
+      - name: PR-Agent
+        uses: docker://pragent/pr-agent:0.51.0-github_action@sha256:94c7134dc1d6addde4e3d62738d6076996e3cf0ef561fc5e15eb72d46667e2dd # 0.51.0
+        env:
+          OPENAI_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          # Host-controlled setting: PR-Agent ignores it in .pr_agent.toml, so it must be set here
+          OPENAI.API_BASE: "https://openrouter.ai/api/v1"
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Automatic review only: describe and improve would spend more of the daily requests
+          github_action_config.auto_review: "true"
+          github_action_config.auto_describe: "false"
+          github_action_config.auto_improve: "false"
