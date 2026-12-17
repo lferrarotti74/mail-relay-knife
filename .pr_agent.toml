@@ -1,0 +1,37 @@
+# PR-Agent settings (https://docs.pr-agent.ai). Read from the default branch (main).
+# Models are free OpenRouter ones; the endpoint and the key are set in .github/workflows/pr_agent.yml.
+
+[config]
+model = "openai/z-ai/glm-5.3:free"
+fallback_models = ["openai/nvidia/nemotron-3-ultra-550b-a55b:free"]
+# Not in PR-Agent's token table. Both models accept far more; this keeps requests small.
+custom_model_max_tokens = 128000
+
+[pr_reviewer]
+extra_instructions = """\
+This repository is a Postfix mail relay in a Docker image (multi-arch), with a Node.js Web UI, shell
+scripts and tests (node --test in src/test; Bats for any shell tests). Review with these points in mind:
+- Dockerfile (Hadolint-style): pinned base images, small and clean layers, no leftover caches or build
+  tools, non-root user where the service allows it.
+- Shell scripts (POSIX/bash, ShellCheck-style): quote variables, use set -e (and -u/pipefail where bash),
+  check for errors, no unsafe use of user-controlled values.
+- Tests (node --test, Bats): new behaviour should have a test that fails without the change.
+- GitHub Actions: actions pinned to commit SHAs, least-privilege permissions, no untrusted input
+  (PR titles, branch names, comment bodies) used directly in run: steps, no pull_request_target with
+  code checkout.
+- Multi-arch builds: the image must build for every listed architecture (no amd64-only binaries or
+  hard-coded arch names).
+Ignore pure formatting and style nits. Only report concrete problems, each with a short explanation.
+"""
+
+[ignore]
+glob = [
+    '**/package-lock.json',
+    '**/yarn.lock',
+    '**/pnpm-lock.yaml',
+    '**/*.lock',
+    'CHANGELOG.md',
+    'coverage/**',
+    '**/*.min.js',
+    '**/*.min.css',
+]
