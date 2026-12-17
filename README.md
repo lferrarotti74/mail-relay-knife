@@ -226,6 +226,10 @@ SKIP_DOCKER=1 scripts/ci-local.sh # same, without the image build
 ShellCheck, Docker build + smoke test). `scripts/smoke-test.sh` builds the image, waits for the
 health check, verifies the API rejects anonymous access, and delivers a test mail.
 
+Pull requests from branches of this repository get an automatic AI review (PR-Agent, free OpenRouter
+models, `.github/workflows/pr_agent.yml`) when they are opened or marked ready. The owner can comment
+`/review` on a PR to run it again. It is advice only and not a required check.
+
 ## Testing the Relay
 
 `test_relay.sh` sends a test message with `curl`:
