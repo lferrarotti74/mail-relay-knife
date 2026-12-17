@@ -43,3 +43,19 @@ test('never deletes a directory, and reports files it cannot restore', () => {
     assert.ok(fs.statSync(dirAsFile).isDirectory());
     snap.discard();
 });
+
+test('restore reports the paths it could not restore and still restores the others', () => {
+    const blocked = path.join(tmp, 'blocked'), fine = path.join(tmp, 'fine');
+    fs.writeFileSync(blocked, 'was a file');
+    fs.writeFileSync(fine, 'original');
+    const snap = Snapshot.take([blocked, fine]);
+
+    // A directory in place of the file: copying the saved file over it fails
+    fs.unlinkSync(blocked);
+    fs.mkdirSync(blocked);
+    fs.writeFileSync(fine, 'changed');
+
+    assert.deepEqual(snap.restore(), [blocked]);
+    assert.equal(fs.readFileSync(fine, 'utf8'), 'original');
+    snap.discard();
+});
