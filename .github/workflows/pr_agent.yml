@@ -28,10 +28,6 @@ permissions:
   issues: write
   pull-requests: write
 
-concurrency:
-  group: pr-agent-${{ github.event.pull_request.number || github.event.issue.number }}
-  cancel-in-progress: true
-
 jobs:
   pr_agent:
     name: PR-Agent review
@@ -47,6 +43,11 @@ jobs:
           startsWith(github.event.comment.body, '/'))
       )
     runs-on: ubuntu-latest
+    # On the job, not the workflow: a workflow-level group is joined before the `if` above is
+    # checked, so any comment on the PR would cancel a running review
+    concurrency:
+      group: pr-agent-${{ github.event.pull_request.number || github.event.issue.number }}
+      cancel-in-progress: true
     steps:
       - name: PR-Agent
         uses: docker://pragent/pr-agent:0.51.0-github_action@sha256:94c7134dc1d6addde4e3d62738d6076996e3cf0ef561fc5e15eb72d46667e2dd # 0.51.0
