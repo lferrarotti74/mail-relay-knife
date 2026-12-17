@@ -2,6 +2,10 @@
 
 Versions before 0.6.0 were developed and used locally; they have no published image or tag.
 
+## 0.6.10
+
+- Repository only: one more test (restoring files after a failed apply). No change to the application.
+
 ## 0.6.9
 
 - More tests (SASL users, upstream password, certificates, Web UI start-up and routes). The SASL
