@@ -99,3 +99,7 @@ test('loading a file: empty input is refused', () => {
     assert.throws(() => pickPem(undefined, 'key'), /Not a PEM file/);
     assert.equal(certificateBlocks(undefined), '');
 });
+
+test('loading a key: a file with neither key nor certificate is refused', () => {
+    assert.throws(() => pickPem('-----BEGIN CERTIFICATE REQUEST-----\nQUJD\n-----END CERTIFICATE REQUEST-----', 'key'), /No private key/);
+});
