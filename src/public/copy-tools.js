@@ -57,7 +57,8 @@ async function copyText(text) {
     const previous = document.activeElement;
     area.select();
     let ok = false;
-    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    // Deprecated, but the only way to copy on a plain-HTTP page
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; } // NOSONAR
     area.remove();
     if (previous?.focus) previous.focus({ preventScroll: true });
     return ok;
