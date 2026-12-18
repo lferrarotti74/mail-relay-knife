@@ -189,6 +189,35 @@ test('ssl/generate takes alternative names as a list or as text; empty requests 
     }
 });
 
+test('requests without any body are refused, not crashed on', async () => {
+    const { cookie } = await login();
+    for (const url of ['/api/login', '/api/ssl/generate']) {
+        // No Content-Type either, so the body stays undefined
+        const res = await fetch(base + url, { method: 'POST', headers: { ...CSRF, Cookie: cookie } });
+        assert.ok(res.status === 400 || res.status === 401, `${url} -> ${res.status}`);
+    }
+});
+
+test('the error handler hides internal details and leaves a started response alone', (t) => {
+    const handle = app.router.stack.find(layer => layer.handle.length === 4).handle;
+    t.mock.method(console, 'error', () => {});
+    const answer = (err) => {
+        const out = {};
+        handle(err, {}, { status(code) { out.status = code; return this; }, json(body) { out.body = body; } }, assert.fail);
+        return out;
+    };
+    for (const err of [new Error('secret path'), Object.assign(new Error('secret path'), { status: 503 })]) {
+        assert.deepEqual(answer(err), { status: 500, body: { status: 'error', error: 'Internal server error', message: 'Internal server error' } });
+    }
+    assert.equal(answer({ status: 413 }).body.message, 'Request too large');
+    assert.equal(answer({ status: 415 }).body.message, 'Invalid request');
+
+    const failure = new Error('too late');
+    let passedOn;
+    handle(failure, {}, { headersSent: true }, (e) => { passedOn = e; });
+    assert.equal(passedOn, failure);
+});
+
 test('ssl/status falls back to the default cert, and is "unknown" when missing', async () => {
     const { cookie } = await login();
     fs.rmSync(process.env.CONFIG_FILE); // drop the saved custom cert
@@ -204,6 +233,19 @@ test('ssl/status falls back to the default cert, and is "unknown" when missing',
     fs.writeFileSync(path.join(process.env.POSTFIX_DIR, 'certs', 'cert.pem'), def.cert + def.key);
     const mixed = await (await call('GET', '/api/ssl/status', undefined, cookie)).json();
     assert.doesNotMatch(mixed.pem, /PRIVATE KEY/);
+});
+
+test('ssl/status reads the default certificate from /etc/postfix unless told otherwise', async (t) => {
+    const { cookie } = await login();
+    const original = process.env.POSTFIX_DIR;
+    fs.rmSync(process.env.CONFIG_FILE, { force: true }); // no custom certificate
+    t.after(() => { process.env.POSTFIX_DIR = original; });
+    delete process.env.POSTFIX_DIR;
+    const read = fs.readFileSync;
+    const { cert } = generateSelfSigned({ commonName: 'default.test' });
+    t.mock.method(fs, 'readFileSync', (file, ...rest) => (file === '/etc/postfix/certs/cert.pem' ? cert : read(file, ...rest)));
+    const res = await call('GET', '/api/ssl/status', undefined, cookie);
+    assert.equal((await res.json()).commonName, 'default.test');
 });
 
 test('apply status: pending after save, then reflects the watcher result', async () => {

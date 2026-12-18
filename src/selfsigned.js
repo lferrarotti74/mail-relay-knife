@@ -63,6 +63,9 @@ function validateCertKeyPair(cert, key) {
     }
 }
 
+// Node gives undefined, not '', for an empty subject or issuer
+const nameOf = (dn) => String(dn || '').replaceAll('\n', ', ');
+
 const fieldOf = (dn, key) => {
     const line = String(dn || '').split('\n').find(l => l.startsWith(key + '='));
     return line ? line.slice(key.length + 1) : '';
@@ -79,7 +82,7 @@ function inspectCertificate(pem) {
     return {
         commonName: fieldOf(x509.subject, 'CN'),
         altNames,
-        issuer: fieldOf(x509.issuer, 'CN') || x509.issuer.replaceAll('\n', ', '),
+        issuer: fieldOf(x509.issuer, 'CN') || nameOf(x509.issuer),
         selfSigned: x509.checkIssued(x509),
         notBefore: x509.validFrom,
         notAfter: x509.validTo,
@@ -108,8 +111,8 @@ function parseCaBundle(pem) {
         try {
             const x = new crypto.X509Certificate(b);
             return {
-                commonName: fieldOf(x.subject, 'CN') || x.subject.replaceAll('\n', ', '),
-                issuer: fieldOf(x.issuer, 'CN') || x.issuer.replaceAll('\n', ', '),
+                commonName: fieldOf(x.subject, 'CN') || nameOf(x.subject),
+                issuer: fieldOf(x.issuer, 'CN') || nameOf(x.issuer),
                 selfSigned: x.checkIssued(x),
                 notAfter: x.validTo,
                 daysLeft: Math.floor((new Date(x.validTo) - Date.now()) / 86400000)

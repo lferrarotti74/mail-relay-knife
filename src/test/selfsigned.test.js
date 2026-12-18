@@ -91,3 +91,18 @@ test('a missing openssl is reported, not swallowed', (t) => {
     process.env.PATH = '';
     assert.throws(() => generateSelfSigned({ commonName: 'a.test' }), /openssl failed: .*ENOENT/);
 });
+
+test('a certificate with an empty subject and issuer is still described', (t) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mrk-anon-'));
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+    const out = path.join(dir, 'cert.pem');
+    execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1', '-subj', '/',
+        '-keyout', path.join(dir, 'key.pem'), '-out', out], { stdio: 'ignore' });
+    const pem = fs.readFileSync(out, 'utf8');
+    const info = inspectCertificate(pem);
+    assert.equal(info.commonName, '');
+    assert.equal(info.issuer, '');
+    const [ca] = parseCaBundle(pem);
+    assert.equal(ca.commonName, '');
+    assert.equal(ca.issuer, '');
+});
