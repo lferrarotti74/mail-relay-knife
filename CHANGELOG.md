@@ -2,6 +2,10 @@
 
 Versions before 0.6.0 were developed and used locally; they have no published image or tag.
 
+## 0.6.14
+
+- Repository only: tests for the remaining paths of the configuration code. No change to the application.
+
 ## 0.6.13
 
 - Fix: upgrading from 0.6.8 or earlier with existing volumes left Postfix restarting in a loop
