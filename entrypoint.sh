@@ -6,6 +6,18 @@ if [ ! -f /etc/postfix/postfix-files ]; then
     cp -rn /etc/postfix.dist/* /etc/postfix/
 fi
 
+# A newer base image can give the postfix account another UID than the one that owns the queue on
+# an existing volume (postfix was 100 up to 0.6.8, 101 since): Postfix then restarts in a loop.
+# Hand the queue back to the current accounts, before anything runs `postfix check`.
+spool=/var/spool/postfix
+for q in active bounce corrupt defer deferred flush hold incoming private public saved trace; do
+    [ -d "$spool/$q" ] && find "$spool/$q" ! -user postfix -exec chown -h postfix {} +
+done
+# Files in maildrop keep their owner: it is the user who submitted the message
+[ -d "$spool/maildrop" ] && chown postfix:postdrop "$spool/maildrop"
+[ -d "$spool/public" ] && chgrp postdrop "$spool/public"
+[ -d "$spool/pid" ] && chown root:postfix "$spool/pid"
+
 # Ensure config directory has correct permissions (critical for bind mounts)
 chown -R nobody:nobody /app/config
 

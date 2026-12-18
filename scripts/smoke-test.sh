@@ -10,7 +10,10 @@ NAME="smoke-$$"
 cd "$(dirname "$0")/.." || exit 1
 
 # shellcheck disable=SC2317,SC2329  # invoked via trap
-cleanup() { docker rm -f "$NAME" >/dev/null 2>&1 || true; }
+cleanup() {
+    docker rm -f "$NAME" "$NAME-upgrade" >/dev/null 2>&1 || true
+    docker volume rm "$NAME-spool" >/dev/null 2>&1 || true
+}
 trap cleanup EXIT
 
 fail() { echo "FAIL: $*"; echo "--- container logs:"; docker logs "$NAME" 2>&1 | tail -40; exit 1; }
@@ -84,6 +87,23 @@ for _ in $(seq 1 15); do
 done
 [[ -n "$applied" ]] || fail "watcher did not report ok (status: ${st:-none})"
 [[ "$(docker exec "$NAME" sh -c "test -e $run/trigger/config_changed && echo left")" != "left" ]] || fail "trigger file not consumed"
+
+echo "==> Upgrade: a queue volume owned by another UID must be repaired at start-up"
+docker volume create "$NAME-spool" >/dev/null
+# A first start fills the volume; then give it the ownership an image up to 0.6.8 had
+docker run --rm -v "$NAME-spool:/var/spool/postfix" --entrypoint sh "$IMAGE" -c \
+    'postfix check && cd /var/spool/postfix && chown -R 100 active bounce corrupt defer deferred flush hold incoming maildrop private public saved trace && chgrp 102 maildrop public && chgrp 101 pid' \
+    || fail "could not prepare the old volume"
+docker run -d --name "$NAME-upgrade" -v "$NAME-spool:/var/spool/postfix" -e WEBUI_PASSWORD=smoke-test-password "$IMAGE" >/dev/null
+sleep 15
+upgrade_logs=$(docker logs "$NAME-upgrade" 2>&1)
+if echo "$upgrade_logs" | grep -qE "exited: master|Permission denied|configuration restored"; then
+    echo "$upgrade_logs" | tail -20
+    fail "Postfix does not run on a volume with the old ownership"
+fi
+docker exec "$NAME-upgrade" postfix status >/dev/null 2>&1 || fail "Postfix is not running after the upgrade"
+owner=$(docker exec "$NAME-upgrade" stat -c %U /var/spool/postfix/deferred)
+[[ "$owner" = "postfix" ]] || fail "queue still owned by '$owner'"
 
 echo "==> Mail flow: deliver a local message and look for it in the container log"
 docker exec "$NAME" sh -c 'echo "smoke test" | sendmail -f smoke@smoke.test root@localhost'

@@ -92,10 +92,12 @@ EXPOSE 2525
 # Data Volume for persistence (Optional but good practice)
 VOLUME ["/var/spool/postfix", "/etc/postfix", "/etc/sasl2", "/app/config"]
 
-# Health check: Web UI answers, Postfix master is running and the config watcher is alive
-HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+# Health check: Web UI answers, Postfix master is running and the config watcher is alive.
+# The same master process must survive a few seconds: in a restart loop one is usually running
+# at any single moment.
+HEALTHCHECK --interval=30s --timeout=10s --start-period=20s --retries=3 \
     CMD wget -q --spider http://127.0.0.1:8080/login.html \
-        && postfix status >/dev/null 2>&1 \
+        && master=$(pgrep -o -f '^/usr/libexec/postfix/master') && sleep 4 && kill -0 "$master" \
         && pgrep -f '[c]onfig-watcher.sh' >/dev/null \
         || exit 1
 
