@@ -2,6 +2,20 @@
 
 Versions before 0.6.0 were developed and used locally; they have no published image or tag.
 
+## 0.6.13
+
+- Fix: upgrading from 0.6.8 or earlier with existing volumes left Postfix restarting in a loop
+  (the `postfix` UID changed with the base image). The queue ownership is now repaired at start-up.
+- The health check now reports such a restart loop as unhealthy.
+
+## 0.6.12
+
+- Fix: a certificate with an empty subject or issuer no longer causes an internal error.
+
+## 0.6.11
+
+- More tests (copy button, certificate edge cases, failed writes).
+
 ## 0.6.10
 
 - Repository only: one more test (restoring files after a failed apply). No change to the application.

@@ -240,7 +240,8 @@ models, `.github/workflows/pr_agent.yml`) when they are opened or marked ready. 
 
 ## Health Check
 
-The image defines a Docker `HEALTHCHECK` on the Web UI; see the state with
+The image defines a Docker `HEALTHCHECK`: the Web UI answers, the Postfix master process stays up and
+the configuration watcher is alive. See the state with
 `docker inspect --format '{{.State.Health.Status}}' mail-relay`.
 
 ## Security & Architecture
