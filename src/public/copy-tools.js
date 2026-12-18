@@ -63,4 +63,4 @@ async function copyText(text) {
     return ok;
 }
 
-if (typeof module !== 'undefined') module.exports = { PASSWORD_ALPHABET, generatePassword, certificateBlocks, pickPem };
+if (typeof module !== 'undefined') module.exports = { PASSWORD_ALPHABET, generatePassword, certificateBlocks, pickPem, copyText };
