@@ -175,6 +175,20 @@ test('ssl/generate and inspect reject bad input with 400', async () => {
     assert.equal((await call('POST', '/api/ssl/inspect', { cert: 'garbage' }, cookie)).status, 400);
 });
 
+test('ssl/generate takes alternative names as a list or as text; empty requests are refused', async () => {
+    const { cookie } = await login();
+    for (const altNames of [['b.test', 'c.test'], 'b.test, c.test']) {
+        const res = await call('POST', '/api/ssl/generate', { commonName: 'a.test', altNames }, cookie);
+        const { cert } = await res.json();
+        const info = await (await call('POST', '/api/ssl/inspect', { cert }, cookie)).json();
+        assert.deepEqual(info.altNames, ['a.test', 'b.test', 'c.test'], JSON.stringify(altNames));
+    }
+    for (const url of ['/api/ssl/generate', '/api/ssl/inspect', '/api/upstream-ca/inspect', '/api/login']) {
+        const res = await call('POST', url, undefined, cookie);
+        assert.ok(res.status >= 400 && res.status < 500, `${url} -> ${res.status}`);
+    }
+});
+
 test('ssl/status falls back to the default cert, and is "unknown" when missing', async () => {
     const { cookie } = await login();
     fs.rmSync(process.env.CONFIG_FILE); // drop the saved custom cert
@@ -326,6 +340,11 @@ test('login lockout after repeated failures (even with the right password afterw
     for (let i = 0; i < 12; i++) last = (await login('bad')).res.status;
     assert.equal(last, 429);
     assert.equal((await login()).res.status, 429);
+});
+
+test('the lockout ends when its time window has passed', async (t) => {
+    t.mock.timers.enable({ apis: ['Date'], now: Date.now() + 16 * 60 * 1000 });
+    assert.equal((await login()).res.status, 200);
 });
 
 test('bad or oversized JSON gets a short JSON error without internal details', async () => {

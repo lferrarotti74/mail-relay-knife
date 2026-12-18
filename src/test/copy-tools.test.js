@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { PASSWORD_ALPHABET, generatePassword, certificateBlocks, pickPem } = require('../public/copy-tools');
+const { PASSWORD_ALPHABET, generatePassword, certificateBlocks, pickPem, copyText } = require('../public/copy-tools');
 
 test('generated passwords: length, safe alphabet, not repeated', () => {
     const seen = new Set();
@@ -42,4 +42,60 @@ test('loading a file: wrong, protected or binary files are refused', () => {
     assert.throws(() => pickPem(`${block('PRIVATE KEY')}\n${block('PRIVATE KEY')}`, 'key'), /more than one/);
     assert.throws(() => pickPem('0\u0082\u0003\u0000binary', 'cert'), /Not a PEM file/);
     assert.throws(() => pickPem(block('CERTIFICATE REQUEST'), 'cert'), /No certificate/);
+});
+
+// copyText() runs in the browser: stand in for the few DOM objects it touches.
+function fakeBrowser(t, { secure = false, writeText, execCommand = () => true, focused } = {}) {
+    const added = [];
+    const area = { style: {}, setAttribute() {}, select() {}, remove() { added.splice(added.indexOf(this), 1); } };
+    const globals = {
+        window: { isSecureContext: secure },
+        navigator: { clipboard: writeText && { writeText } },
+        document: { activeElement: focused, createElement: () => area, body: { appendChild: (el) => added.push(el) }, execCommand }
+    };
+    for (const [name, value] of Object.entries(globals)) {
+        const original = Object.getOwnPropertyDescriptor(globalThis, name);
+        Object.defineProperty(globalThis, name, { value, configurable: true });
+        t.after(() => {
+            if (original) Object.defineProperty(globalThis, name, original);
+            else delete globalThis[name];
+        });
+    }
+    return { area, added };
+}
+
+test('copy: uses the Clipboard API on a secure page', async (t) => {
+    const written = [];
+    const page = fakeBrowser(t, { secure: true, writeText: async (v) => written.push(v), execCommand: () => assert.fail('no fallback') });
+    assert.equal(await copyText('secret'), true);
+    assert.deepEqual(written, ['secret']);
+    assert.equal(page.area.value, undefined);
+});
+
+test('copy: falls back on plain HTTP or a refused clipboard, restores focus and removes the helper field', async (t) => {
+    for (const options of [{ secure: false }, { secure: true, writeText: async () => { throw new Error('denied'); } }]) {
+        await t.test(`secure=${options.secure}`, async (t2) => {
+            let refocused = 0;
+            const page = fakeBrowser(t2, { ...options, focused: { focus: () => refocused++ } });
+            assert.equal(await copyText('secret'), true);
+            assert.equal(page.area.value, 'secret');
+            assert.equal(refocused, 1);
+            assert.deepEqual(page.added, [], 'the text must not stay in the page');
+        });
+    }
+});
+
+test('copy: reports a refusal so the caller can select the text', async (t) => {
+    for (const execCommand of [() => false, () => { throw new Error('unsupported'); }]) {
+        await t.test(String(execCommand), async (t2) => {
+            const page = fakeBrowser(t2, { execCommand });
+            assert.equal(await copyText('secret'), false);
+            assert.deepEqual(page.added, []);
+        });
+    }
+});
+
+test('loading a file: empty input is refused', () => {
+    assert.throws(() => pickPem(undefined, 'key'), /Not a PEM file/);
+    assert.equal(certificateBlocks(undefined), '');
 });

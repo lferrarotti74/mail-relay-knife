@@ -54,3 +54,8 @@ test('VERSION and the files that repeat it agree', () => {
     const sonar = fs.readFileSync(path.join(root, 'sonar-project.properties'), 'utf8');
     assert.ok(sonar.split(/\r?\n/).includes(`sonar.projectVersion=${version}`), 'run scripts/bump-version.sh');
 });
+
+test('no readable VERSION file anywhere: "unknown"', (t) => {
+    t.mock.method(fs, 'readFileSync', () => { throw new Error('ENOENT'); });
+    assert.equal(getVersion({ APP_GIT_COMMIT: 'not-a-commit' }).version, 'unknown');
+});
