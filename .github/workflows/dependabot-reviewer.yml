@@ -17,6 +17,6 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-    uses: lferrarotti74/github-workflows-templates/.github/workflows/dependabot-reviewer.yml@a759bab3cbc3328fa77c37d79fd2cdfda1971d81
+    uses: lferrarotti74/github-workflows-templates/.github/workflows/dependabot-reviewer.yml@b7208c1ba0c77b73c4455ab670776a90c39b10a1
     with:
       auto_merge: false
